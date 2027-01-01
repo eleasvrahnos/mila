@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+
+/* The same dark palette as CaliTree and the chess trainer, as Tailwind colors (bg-card, text-muted, border-line…). */
+@theme {
+  --color-bg: #161512;
+  --color-card: #262421;
+  --color-elev: #2f2d2a;
+  --color-input: #1e1c1a;
+  --color-line: #3b3935;
+  --color-text: #e8e4de;
+  --color-muted: #aaa39b;
+  --color-accent: #629924;
+  --color-accent-hover: #72ad2d;
+  --color-accent-text: #9cce63;
+  --color-info: #3692e7;
+  --color-bad: #f27b72;
+  --color-warn-bg: #4a351d;
+  --color-warn-line: #a47737;
+  --color-warn-text: #ffdda6;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --radius-card: 14px;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    line-height: 1.45;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply min-h-dvh bg-bg font-sans text-text;
+  }
+
+  a {
+    @apply text-accent-text;
+  }
+
+  button,
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  :is(a, button, input, textarea, select, summary):focus-visible {
+    @apply outline-2 outline-offset-2 outline-info;
+  }
+
+  ::placeholder {
+    color: #99938b;
+  }
+}
+
+@utility label-caps {
+  @apply text-[0.72rem] font-bold tracking-[0.04em];
+}

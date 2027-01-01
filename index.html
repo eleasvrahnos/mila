@@ -1,162 +1,19 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#161512">
-  <title>Greek Trainer</title>
-  <link rel="stylesheet" href="styles.css">
-  <script src="course-data.js" defer></script>
-  <script src="script.js" defer></script>
-  <script src="game.js" defer></script>
-</head>
-<body>
-  <header class="topbar">
-    <a class="brand" href="./"><span class="brand-mark">μ</span> Greek Trainer</a>
-    <span class="top-note">READING PRACTICE</span>
-  </header>
-  <main>
-    <section class="intro">
-      <div>
-        <h1>Train your Greek</h1>
-        <p class="intro-copy">Build your reading skills with vocabulary, grammar, and real-world practice.</p>
-      </div>
-    </section>
-
-    <section class="workspace">
-      <aside class="sidebar">
-        <h2>Practice</h2>
-        <div class="stats">
-          <div><strong id="due-count">0</strong><span>cards due</span></div>
-          <div><strong id="learned-count">0</strong><span>saved cards</span></div>
-        </div>
-        <nav class="navigation" aria-label="Practice sections">
-          <a href="#play"><span>01</span> Practice rounds</a>
-          <a href="#today"><span>02</span> Today's lesson</a>
-          <a href="#review"><span>03</span> Spaced review</a>
-          <a href="#real-world"><span>04</span> Real-world reading</a>
-        </nav>
-        <p class="storage-note">Your progress and notes stay in this browser on this device. They don't sync.</p>
-      </aside>
-
-      <div class="content">
-        <section id="play" class="section game-section">
-          <div class="section-heading">
-            <div><p class="section-label">PRACTICE ROUNDS</p><h2>One more word?</h2></div>
-            <span class="game-level" id="game-level">LEVEL 1</span>
-          </div>
-          <p class="section-intro">A mix of words, phrases, and listening. Review what's due or discover something new.</p>
-          <div class="game-dashboard">
-            <div class="game-goal"><div class="game-goal-header"><strong>Today's goal</strong><span id="game-daily-count">0 / 10</span></div><progress id="game-progress" value="0" max="10" aria-label="Today's practice goal"></progress><p id="game-goal-message">10 answers is a great start. Keep going if you'd like.</p></div>
-            <div class="game-stat"><strong id="game-xp">0</strong><span>total XP</span></div>
-            <div class="game-stat"><strong id="game-combo">0</strong><span>round combo</span></div>
-          </div>
-          <div class="game-settings">
-            <div><label for="game-course">COURSE</label><select id="game-course"><option value="all">All courses</option></select></div>
-            <div><label for="game-mode">PRACTICE MODE</label><select id="game-mode"><option value="mixed">Mix it up</option><option value="choice">Quick choice</option><option value="typing">Type the meaning</option><option value="listening">Listen &amp; translate</option></select></div>
-          </div>
-          <div id="game-error" class="game-message" role="alert" hidden></div>
-          <div id="game-start" class="game-start">
-            <div><h3>Ready when you are</h3><p>Earn XP as you go. No timer, no lost streaks.</p></div>
-            <button id="game-start-button" class="primary-button" type="button">Start practicing →</button>
-          </div>
-          <div id="game-card" class="game-card" hidden>
-            <div class="game-card-top"><span id="game-kind" class="section-label"></span><span id="game-card-status" class="mini-label"></span></div>
-            <p id="game-instruction" class="muted"></p>
-            <h3 id="game-prompt"></h3>
-            <p id="game-source" class="game-source"></p>
-            <button id="game-audio" class="secondary-button" type="button" hidden>▶ Play Greek audio</button>
-            <p id="game-audio-status" class="feedback" role="status"></p>
-            <div id="game-options" class="game-options"></div>
-            <form id="game-answer-form" hidden>
-              <label for="game-answer-input">YOUR ENGLISH TRANSLATION</label>
-              <input id="game-answer-input" type="text" autocomplete="off" placeholder="Type what you understood">
-              <button class="secondary-button" type="submit">Show answer</button>
-              <p id="game-answer-error" class="feedback error" role="status"></p>
-            </form>
-            <div id="game-feedback" class="game-feedback" role="status" hidden></div>
-            <div id="game-assess" class="game-actions" hidden>
-              <button id="game-again" class="secondary-button" type="button">Need practice</button>
-              <button id="game-good" class="primary-button" type="button">I got it</button>
-            </div>
-            <div class="game-card-footer">
-              <button id="game-known" class="text-button" type="button">I already know this</button>
-              <button id="game-skip" class="text-button" type="button">Skip</button>
-              <button id="game-next" class="primary-button" type="button" hidden>Next challenge →</button>
-            </div>
-          </div>
-          <p class="game-footnote">Course translations may have alternatives or mistakes. Typing and listening are self-checked. Audio uses your device's Greek voice.</p>
-        </section>
-
-        <section id="today" class="section">
-          <div class="section-heading"><div><p class="section-label">DAILY LESSON</p><h2>Today's practice</h2></div><span class="pill" id="today-label"></span></div>
-          <p class="section-intro">Start with the words, learn the pattern, then read without translating every word. The four starter lessons rotate daily.</p>
-          <div class="lesson-banner"><div><span>TODAY'S TOPIC</span><h3 id="lesson-title"></h3><p id="lesson-description"></p></div></div>
-          <div class="progress-row" aria-label="Today's progress"><span id="vocab-progress">○ Vocabulary</span><span id="grammar-progress">○ Grammar</span><span id="reading-progress">○ Reading</span></div>
-
-          <div class="block">
-            <div class="block-heading"><div><p class="section-label">01 / VOCABULARY</p><h3>Words in context</h3></div><span class="mini-label">3 WORDS</span></div>
-            <p class="muted">Try to recall each meaning before opening it. Mark familiar words as known to exclude them from review.</p>
-            <div id="vocab-list" class="vocab-list"></div>
-            <button id="save-vocab" class="secondary-button" type="button">Save these words for review →</button>
-            <p id="vocab-message" class="feedback" role="status"></p>
-          </div>
-
-          <div class="block">
-            <div class="block-heading"><div><p class="section-label">02 / GRAMMAR</p><h3 id="grammar-title"></h3></div><span class="mini-label">ONE PATTERN</span></div>
-            <p id="grammar-explanation" class="body-copy"></p>
-            <div class="example" id="grammar-example"></div>
-            <div id="grammar-quiz"></div>
-            <button id="save-grammar" class="text-button" type="button">+ Save this pattern for review</button>
-            <p id="grammar-save-message" class="feedback" role="status"></p>
-          </div>
-
-          <div class="block">
-            <div class="block-heading"><div><p class="section-label">03 / READING</p><h3 id="reading-title"></h3></div><span class="mini-label">ORIGINAL PRACTICE TEXT</span></div>
-            <p class="muted">Read for the main idea first. Use the hint, then check the translation if you need it.</p>
-            <div id="passage" class="passage" lang="el"></div>
-            <details><summary>Give me a hint</summary><p id="reading-hint"></p></details>
-            <details><summary>Show English translation</summary><p id="reading-translation"></p></details>
-            <div id="reading-quiz"></div>
-          </div>
-        </section>
-
-        <section id="review" class="section section-divider">
-          <div class="section-heading"><div><p class="section-label">REVIEW</p><h2>Spaced review</h2></div><span class="pill" id="review-count"></span></div>
-          <p class="section-intro">Recall the answer before revealing it. Your rating changes when the card appears again.</p>
-          <div id="review-empty" class="empty-state"><h3>Nothing due right now</h3><p>Save today's vocabulary or grammar, or add a word from your reading below.</p></div>
-          <div id="review-card" class="review-card" hidden>
-            <p class="section-label" id="review-type"></p>
-            <h3 id="review-question"></h3>
-            <p id="review-hint" class="muted"></p>
-            <button id="reveal-review" class="secondary-button" type="button">Reveal answer</button>
-            <button id="mark-review-known" class="secondary-button" type="button">I already know this word</button>
-            <div id="review-answer-area" hidden><div id="review-answer" class="answer"></div><p class="rating-label">How well did you remember?</p><div class="ratings"><button data-rating="again" type="button">Again <small>10 min</small></button><button data-rating="hard" type="button">Hard <small>tomorrow</small></button><button data-rating="good" type="button">Good <small>growing intervals</small></button></div></div>
-          </div>
-          <details class="known-words">
-            <summary>Known words (<span id="known-count">0</span>)</summary>
-            <p>Known words are excluded from review. Restore a word to resume its existing schedule; words you haven't saved still need to be added to review.</p>
-            <div id="known-list"></div>
-          </details>
-        </section>
-
-        <section id="real-world" class="section section-divider">
-          <div class="section-heading"><div><p class="section-label">REAL-WORLD READING</p><h2>Reading desk</h2></div><span class="pill">ARTICLES &amp; NOTES</span></div>
-          <p class="section-intro">Choose an article, then bring back a short excerpt you have permission to use. Pick out a useful word and add it to your review deck. Articles aren't fetched or translated automatically.</p>
-          <div class="source-card"><div><strong>ERT News</strong><p>Browse current reporting in Greek on the publisher's site.</p></div><a href="https://www.ertnews.gr/" target="_blank" rel="noopener noreferrer">Open ERT News ↗</a></div>
-          <form id="reader-form" class="reader-form">
-            <label for="article-title">ARTICLE TITLE OR SOURCE</label><input id="article-title" type="text" maxlength="200" placeholder="e.g. title and publication">
-            <label for="article-text">YOUR EXCERPT OR NOTES</label><textarea id="article-text" rows="5" placeholder="Paste a short excerpt you have permission to use, or write your own notes…"></textarea>
-            <button class="secondary-button" type="submit">Save to this device</button><span id="reader-message" class="feedback" role="status"></span>
-          </form>
-          <div class="custom-card"><h3>Add a word you found</h3><p class="muted">Use your own translation; the app won't check it automatically.</p>
-            <form id="custom-form"><div class="form-grid"><div><label for="custom-greek">GREEK WORD OR PHRASE</label><input id="custom-greek" lang="el" type="text" maxlength="150" required placeholder="e.g. η είδηση"></div><div><label for="custom-english">MEANING IN ENGLISH</label><input id="custom-english" type="text" maxlength="200" required placeholder="e.g. the news item"></div></div><button class="primary-button" type="submit">Add to review →</button><p id="custom-message" class="feedback" role="status"></p></form>
-          </div>
-        </section>
-      </div>
-    </section>
-    <footer>Greek Trainer <span>·</span> Progress is stored locally</footer>
-  </main>
-  <div id="storage-warning" class="warning" role="alert" hidden>Progress can't be saved in this browser. You can still practice, but changes may disappear when you leave.</div>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Learn to read Greek: course vocabulary rounds, daily lessons and spaced review." />
+    <meta name="theme-color" content="#161512" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>Mila</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
