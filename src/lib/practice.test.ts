@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Course } from './courses';
-import { choicesFor, groupEntries, modeForRound, nextItem, recordAnswer } from './practice';
-import { EMPTY_DATA, type MilaData, parseSaved, setKnown } from './progress';
-import { DAY, newCard, wordKey } from './review';
+import { choicesFor, expectedAnswers, groupEntries, nextItem, pickDirection, pickMode, promptFor, recordAnswer } from './practice';
+import { EMPTY_DATA, type MilaData, knowWord, legacyKnownWords, parseSaved } from './progress';
+import { DAY, MINUTE, newCard, wordKey } from './review';
 
 const NOW = 1_000_000_000_000;
 const TODAY = '2027-01-01';
@@ -10,20 +10,39 @@ const first = () => 0;
 
 const courses: Course[] = [
   { id: 'a', title: 'A', author: 'x', entries: [['η αγορά', 'market'], ['ο καιρός', 'weather'], ['η βροχή', 'rain']] },
-  { id: 'b', title: 'B', author: 'y', entries: [['Η αγορά', 'the market'], ['η τιμή', 'price'], ['η αγορά', 'market']] },
+  { id: 'b', title: 'B', author: 'y', entries: [['Η αγορά', 'the market'], ['η τιμή', 'price'], ['η αγορά', 'market'], ['το παζάρι', 'market']] },
 ];
 
 describe('course words', () => {
   it('groups the same word across courses with each meaning and course once', () => {
     const groups = groupEntries(courses, 'all');
-    expect(groups.map((g) => g.greek)).toEqual(['η αγορά', 'ο καιρός', 'η βροχή', 'η τιμή']);
+    expect(groups.map((g) => g.greek)).toEqual(['η αγορά', 'ο καιρός', 'η βροχή', 'η τιμή', 'το παζάρι']);
     expect(groups[0]).toMatchObject({ definitions: ['market', 'the market'], sources: ['A (x)', 'B (y)'] });
-    expect(groupEntries(courses, 'b').map((g) => g.greek)).toEqual(['Η αγορά', 'η τιμή']);
+    expect(groupEntries(courses, 'b').map((g) => g.greek)).toEqual(['Η αγορά', 'η τιμή', 'το παζάρι']);
   });
 
-  it('takes turns between modes when mixed', () => {
-    expect([0, 1, 2, 3].map((n) => modeForRound('mixed', n))).toEqual(['choice', 'typing', 'listening', 'choice']);
-    expect(modeForRound('typing', 2)).toBe('typing');
+  it('picks a random mode and direction when mixed, and listens only from Greek', () => {
+    expect([0, 0.4, 0.9].map((n) => pickMode('mixed', () => n))).toEqual(['choice', 'typing', 'listening']);
+    expect(pickMode('typing', () => 0.9)).toBe('typing');
+    expect([0.2, 0.7].map((n) => pickDirection('both', 'choice', () => n))).toEqual(['el-en', 'en-el']);
+    expect(pickDirection('en-el', 'listening', first)).toBe('el-en');
+  });
+
+  it('asks English to Greek with every listed meaning, expecting the Greek', () => {
+    const [market] = groupEntries(courses, 'all');
+    expect(promptFor(market, 'en-el')).toBe('market · the market');
+    expect(expectedAnswers(market, 'en-el')).toEqual(['η αγορά']);
+    expect(expectedAnswers(market, 'el-en')).toEqual(['market', 'the market']);
+  });
+
+  it('offers the listed answer and others, never ones that would also be right', () => {
+    const all = groupEntries(courses, 'all');
+    const meanings = choicesFor(all[0], all, 'el-en', first);
+    expect(meanings).toHaveLength(4);
+    expect(meanings).toContain('market');
+    expect(meanings).not.toContain('the market');
+    // το παζάρι also means "market", so it isn't offered as a wrong answer, even when it's drawn first.
+    expect(choicesFor(all[0], all, 'en-el', () => 0.999).sort()).toEqual(['η αγορά', 'η βροχή', 'η τιμή', 'ο καιρός'].sort());
   });
 });
 
@@ -41,63 +60,73 @@ describe('picking the next word', () => {
     expect(nextItem('choice', groups, data, [wordKey('ο καιρός')], NOW, first)?.greek).toBe('η βροχή');
   });
 
-  it('practices ahead once nothing is new or due, and skips known words', () => {
-    let data: MilaData = { ...EMPTY_DATA, cards: Object.fromEntries(groups.map((g) => [`course:${g.key}`, newCard('vocab', g.greek, '', '', NOW + DAY)])) };
+  it('practices ahead once nothing is new or due, even if every word is known', () => {
+    let data: MilaData = EMPTY_DATA;
+    for (const g of groups) data = knowWord(data, g.greek, NOW, { id: `course:${g.key}`, meaning: { answer: '', hint: '' } });
     expect(nextItem('typing', groups, data, [], NOW, first)).toMatchObject({ greek: 'η αγορά', ahead: true });
-    for (const g of groups) data = setKnown(data, g.greek, true);
-    expect(nextItem('typing', groups, data, [], NOW, first)).toBeNull();
-  });
-
-  it('offers the listed meaning and three others, never another meaning of the same word', () => {
-    const all = groupEntries(courses, 'all');
-    const choices = choicesFor(all[0], all, first);
-    expect(choices).toHaveLength(4);
-    expect(choices).toContain('market');
-    expect(choices).not.toContain('the market');
   });
 });
 
 describe('answering', () => {
   const groups = groupEntries(courses, 'a');
+  const ask = (data: MilaData) => nextItem('choice', groups, data, [], NOW, first)!;
 
   it('adds a new word to review, schedules it and scores it', () => {
-    const item = nextItem('choice', groups, EMPTY_DATA, [], NOW, first)!;
-    const { data, points, ahead } = recordAnswer(EMPTY_DATA, item, true, NOW, TODAY);
-    expect({ points, ahead }).toEqual({ points: 10, ahead: false });
-    expect(data.cards['course:word:η αγορά']).toMatchObject({ type: 'vocab', answer: 'market', hint: 'A (x)', due: NOW + DAY });
+    const { data, points, scheduled } = recordAnswer(EMPTY_DATA, ask(EMPTY_DATA), 'good', NOW, TODAY);
+    expect(points).toBe(10);
+    expect(scheduled).toMatchObject({ type: 'vocab', answer: 'market', hint: 'A (x)', due: NOW + DAY });
+    expect(data.cards['course:word:η αγορά']).toEqual(scheduled);
     expect(data.gameStats).toEqual({ xp: 10, answered: 1, correct: 1 });
     expect(data.days[TODAY].gameAnswers).toBe(1);
   });
 
-  it('reschedules a word saved from a lesson instead of adding a second card', () => {
+  it("brings a word you didn't know back in 5 minutes, using the lesson's card if there is one", () => {
     const saved: MilaData = { ...EMPTY_DATA, cards: { 'vocab:market': newCard('vocab', 'η αγορά', 'market', '', NOW) } };
-    const item = nextItem('choice', groups, saved, [], NOW, first)!;
-    const { data, points } = recordAnswer(saved, item, false, NOW, TODAY);
+    const { data, points } = recordAnswer(saved, ask(saved), 'again', NOW, TODAY);
     expect(Object.keys(data.cards)).toEqual(['vocab:market']);
-    expect(data.cards['vocab:market'].due).toBe(NOW + 10 * 60_000);
+    expect(data.cards['vocab:market'].due).toBe(NOW + 5 * MINUTE);
     expect(points).toBe(2);
+    expect(data.gameStats.correct).toBe(0);
   });
 
-  it('leaves the schedule alone when practicing ahead', () => {
+  it('puts a word you already know two weeks out, on every card for it', () => {
+    const saved: MilaData = {
+      ...EMPTY_DATA,
+      cards: { 'vocab:market': newCard('vocab', 'η αγορά', 'market', '', NOW), 'custom:η αγορά': newCard('vocab', 'Η ΑΓΟΡΆ', 'market', '', NOW + 1) },
+    };
+    const { data, scheduled } = recordAnswer(saved, ask(saved), 'easy', NOW, TODAY);
+    expect(scheduled?.due).toBe(NOW + 14 * DAY);
+    expect(Object.values(data.cards).map((c) => c.interval)).toEqual([14, 14]);
+    expect(recordAnswer(EMPTY_DATA, ask(EMPTY_DATA), 'easy', NOW, TODAY).data.cards['course:word:η αγορά'].interval).toBe(14);
+  });
+
+  it('leaves the schedule alone when you get it right early, but not when you miss it', () => {
     const saved: MilaData = { ...EMPTY_DATA, cards: Object.fromEntries(groups.map((g) => [`course:${g.key}`, newCard('vocab', g.greek, '', '', NOW + DAY)])) };
-    const item = nextItem('choice', groups, saved, [], NOW, first)!;
-    const { data, ahead } = recordAnswer(saved, item, true, NOW, TODAY);
-    expect(ahead).toBe(true);
-    expect(data.cards).toEqual(saved.cards);
-    expect(data.gameStats.xp).toBe(10);
+    const item = ask(saved);
+    const right = recordAnswer(saved, item, 'good', NOW, TODAY);
+    expect(right.scheduled).toBeUndefined();
+    expect(right.data.cards).toEqual(saved.cards);
+    expect(recordAnswer(saved, item, 'again', NOW, TODAY).data.cards[`course:${item.key}`].due).toBe(NOW + 5 * MINUTE);
   });
 
   it('saves listening sentences as their own cards', () => {
     const item = nextItem('listening', groups, EMPTY_DATA, [], NOW, first)!;
-    const { data } = recordAnswer(EMPTY_DATA, item, true, NOW, TODAY);
+    const { data } = recordAnswer(EMPTY_DATA, item, 'good', NOW, TODAY);
     expect(data.cards['sentence:park']).toMatchObject({ type: 'sentence', question: item.greek, hint: 'Translate this sentence.' });
   });
 });
 
 describe('saved data', () => {
-  it('reads data from the first version, which had no known words or practice stats', () => {
+  it('reads data from the first version, which had no practice stats', () => {
     const old = { cards: {}, days: { [TODAY]: { vocab: true } }, reader: { title: 't', text: 'x' } };
     expect(parseSaved(old)).toEqual({ ...EMPTY_DATA, days: old.days, reader: old.reader });
+  });
+
+  it('finds words an earlier version took out of review for good, so they can be scheduled instead', () => {
+    const old = { ...EMPTY_DATA, knownWords: { [wordKey('η αγορά')]: 'η αγορά' } };
+    expect(parseSaved(old)).toEqual(EMPTY_DATA);
+    expect(legacyKnownWords(old)).toEqual(['η αγορά']);
+    expect(legacyKnownWords(EMPTY_DATA)).toEqual([]);
   });
 
   it("refuses data it can't use", () => {

@@ -13,40 +13,46 @@ SilentShuffle, and **Klik sta Ellenika B2** by greekaz. The app uses the 8,097 e
 identical Greek terms for practice and showing their listed meanings. Course translations have not been independently
 verified and may be ambiguous or incorrect.
 
-Quick choice asks for a listed meaning; if another choice could also be right, you can rate your own answer. Typing and
-listening are self-checked so alternative translations aren't automatically marked wrong. Listening uses six original
-practice sentences and your device's Greek text-to-speech voice; a Greek voice must be installed and enabled. Speech
-quality and availability depend on the browser and device.
+Pick a course, a mode, a direction and how many questions a round has (10 by default); the app remembers your choices.
+A round stops after that many questions and shows how it went, with the words coming back soon, until you start another.
+**Mix it up** picks quick choice, typing or listening at random for each question, and **Both ways** picks Greek →
+English or English → Greek at random. Quick choice offers the listed answer and three from other words, leaving out
+words that share a meaning. Listening uses six original practice sentences and your device's Greek text-to-speech voice
+(always Greek to English); a Greek voice must be installed and enabled.
 
-Each answer earns XP, with a daily goal of ten answers and no penalty for missing days. Keep playing after the goal or
-stop whenever you like. Due course words and listening sentences appear before new ones. Answers schedule them in the
-spaced-review deck, using the same intervals below. If you've exhausted new and due items, **practice ahead** leaves an
-existing schedule unchanged. Skipping and marking a word known don't earn XP. Known words are skipped in course rounds.
-Custom words remain available in Spaced review; they aren't automatically included in course rounds.
+Every mode shows **your answer next to the course's**, and you decide whether you got it, since translations often have
+more than one right answer. Before answering you can also say **I don't know this**, which shows the answer, or
+**I already know this** for a word; each button says when the item would come back.
+
+Answers schedule each word or sentence in spaced review, like Anki: words you miss or don't know come back in 5
+minutes, words you get right come back in 1 day, then 3, then 7, then 2.5× longer each time, and words you already know
+start at 14 days. Rounds ask due words first, then new ones; once nothing is new or due, they **practice ahead**, and
+getting an item right early leaves its schedule unchanged. Getting it right or already knowing it earns 10 XP, missing
+it or not knowing it 2 XP, with a daily goal of ten answers and no penalty for missing days. Custom words remain
+available in Spaced review; they aren't included in course rounds.
 
 ### Daily lesson
 
 Each day presents one of four rotating starter lessons. Each includes three vocabulary items in context, a grammar
 explanation and question, and an original short reading with an optional hint, translation, and comprehension question.
-Save words and grammar patterns to add them to review; completing the grammar and reading questions correctly marks
-those sections complete. The four lessons repeat, so this is not yet a growing daily curriculum.
+Save words and grammar patterns to add them to review; words you've already saved keep their schedule. **I know this**
+on a word schedules it two weeks out instead. Completing the grammar and reading questions correctly marks those
+sections complete. The four lessons repeat, so this is not yet a growing daily curriculum.
 
 ### Spaced review
 
-Cards saved from a lesson or created from reading start due immediately. Reveal the answer and rate your recall:
+Cards saved from a lesson, practiced in a round or created from reading show up here when they're due. Reveal the
+answer and rate your recall; each button shows when the card would come back:
 
-- **Again** resets the interval and returns the card after 10 minutes.
-- **Hard** resets the progression and returns the card after one day.
-- **Good** schedules one day, then three days, then doubles the interval with subsequent good ratings.
+- **Again** starts over and returns the card after 5 minutes.
+- **Hard** starts over and returns the card tomorrow.
+- **Good** schedules 1 day, then 3 days, then 7 days, then 2.5× the last interval.
+- **Easy** schedules at least 14 days, or 3× the last interval.
 
-These are simple, transparent intervals, not a validated or personalized algorithm. Due counts update whenever your
-progress changes and when the page becomes visible again.
-
-Mark a vocabulary word as **known** in the daily lesson, during practice or during review to exclude it from review.
-Known words are skipped when saving a lesson's vocabulary. Use **Known words** under Spaced review to restore any word,
-including custom words. Restoring a saved card resumes its previous schedule (and it may be due immediately); a word that
-was never saved still needs to be added to review. Matching uses the word or phrase text, ignoring capitalization and
-Unicode composition.
+**I already know this** on a vocabulary card is the same as Easy, and applies to every card for that word. Nothing is
+taken out of review for good: words you know just come back less and less often. Words are matched by their text,
+ignoring capitalization and Unicode composition. These are simple, transparent intervals, not a validated or
+personalized algorithm. Due counts update whenever your progress changes and when the page becomes visible again.
 
 ### Real-world reading
 
@@ -60,9 +66,10 @@ user-added words.
 ## Your data
 
 Progress and the reading desk are saved in the browser's IndexedDB on this device, and the app asks the browser to keep
-them permanently. They do not sync and may be deleted when browser data is cleared. Progress from the first version of
-the app (kept in `localStorage`) is copied over the first time you open this one. If saved data can't be read, the app
-says so and won't save over it. Visiting a linked news site is subject to that site's own policies.
+them permanently; practice settings are in `localStorage`. They do not sync and may be deleted when browser data is
+cleared. Progress from the first version of the app (kept in `localStorage`) is copied over the first time you open this
+one, and words an earlier version took out of review as "known" are scheduled 14 days out instead. If saved data can't
+be read, the app says so and won't save over it. Visiting a linked news site is subject to that site's own policies.
 
 ## Running locally
 
@@ -104,11 +111,11 @@ It then opens full-screen like a native app and works offline.
 | Path | Purpose |
 | --- | --- |
 | `src/lib/courses.ts` | The four courses and reading their CSVs |
-| `src/lib/practice.ts` | Practice rounds: grouping words, picking the next one, choices, listening sentences and scoring |
-| `src/lib/review.ts` | Cards, review intervals, due cards and matching words |
+| `src/lib/practice.ts` | Practice rounds: grouping words, picking the next one, modes and directions, choices, listening sentences and scoring |
+| `src/lib/review.ts` | Cards, Anki-style ratings and intervals, due cards and matching words |
 | `src/lib/lessons.ts` | The daily lessons and which one is today's |
-| `src/lib/progress.ts` | Your saved data, reading it back, and changes to it |
-| `src/lib/storage.ts` | Saving to IndexedDB and moving progress over from the first version |
+| `src/lib/progress.ts` | Your saved data, reading it back, and changes to it, like marking a word known |
+| `src/lib/storage.ts` | Saving to IndexedDB, practice settings, and moving progress over from earlier versions |
 | `src/lib/speech.ts` | Reading Greek aloud with the device's voice |
 | `src/components/` | UI (Practice, Lesson, Quiz, Review, ReadingDesk, and shared pieces in `ui.tsx`) |
 

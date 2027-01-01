@@ -1,155 +1,155 @@
-import { type FormEvent, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { COURSES, type Course, loadCourses } from '../lib/courses';
-import { type MilaData, gameAnswersOn, isKnown, setKnown } from '../lib/progress';
 import {
+  type Answer,
   DAILY_GOAL,
+  DIRECTIONS,
+  type Direction,
   MODES,
   type Mode,
-  type ModeSetting,
+  POINTS,
   type PracticeItem,
   RECENT_LIMIT,
+  ROUND_LENGTHS,
   choicesFor,
+  expectedAnswers,
   groupEntries,
   level,
-  modeForRound,
   nextItem,
+  pickDirection,
+  pickMode,
+  promptFor,
   recordAnswer,
 } from '../lib/practice';
+import { type MilaData, gameAnswersOn } from '../lib/progress';
+import { type Card, formatWait, waitAfter } from '../lib/review';
 import { speakGreek, stopSpeaking } from '../lib/speech';
-import { update } from '../lib/storage';
-import { Button, Feedback, FieldLabel, Heading, Intro, Section } from './ui';
-import { CALLOUT, INPUT, PANEL, cx } from './styles';
+import { type Settings, update, updateSettings, useSettings } from '../lib/storage';
+import { INPUT, PANEL, cx } from './styles';
+import { Button, type ButtonVariant, Feedback, FieldLabel, Heading, Intro, Section } from './ui';
 
-interface Round {
+interface Question {
   item: PracticeItem;
   mode: Mode;
+  direction: Direction;
   choices: string[];
-  picked: string | null;
-  /** The listed meanings are showing. */
-  revealed: boolean;
-  result: { correct: boolean; points: number; ahead: boolean } | null;
+  /** What you answered: undefined while you're answering, null once you said you didn't know it. */
+  answer?: string | null;
+  /** How long until it comes back, once you said you didn't know it. */
+  wait?: number;
 }
 
-const KIND: Record<Mode, string> = { choice: 'QUICK CHOICE', typing: 'TYPE THE MEANING', listening: 'LISTEN & TRANSLATE' };
-const INSTRUCTION: Record<Mode, string> = {
-  choice: 'Which meaning is listed in this course?',
-  typing: 'Translate this word or phrase into English.',
-  listening: 'Listen to the sentence and translate it into English.',
-};
-const READY = { title: 'Ready when you are', text: 'Earn XP as you go. No timer, no lost streaks.' };
+interface Result {
+  item: PracticeItem;
+  answer: Answer;
+  points: number;
+  /** How long until it comes back. Undefined when its schedule didn't change. */
+  wait?: number;
+}
+
+interface Round {
+  length: number;
+  results: Result[];
+  /** Null once the round is over. */
+  question: Question | null;
+  /** Why it stopped early, if it did. */
+  note?: string;
+}
+
+const KIND: Record<Mode, string> = { choice: 'QUICK CHOICE', typing: 'TYPE THE ANSWER', listening: 'LISTEN & TRANSLATE' };
+const DIRECTION_LABEL: Record<Direction, string> = { 'el-en': 'GREEK → ENGLISH', 'en-el': 'ENGLISH → GREEK' };
+const LAST_LABEL: Record<Answer, string> = { again: 'Missed', good: 'Got it', easy: 'Already known' };
+
+function instruction(mode: Mode, direction: Direction): string {
+  if (mode === 'listening') return 'Listen to the sentence and translate it into English.';
+  if (mode === 'choice') return direction === 'el-en' ? 'Which meaning is listed in this course?' : 'Which Greek word is listed for this meaning?';
+  return direction === 'el-en' ? 'Translate this word or phrase into English.' : 'Write this in Greek.';
+}
+
+const lang = (direction: Direction, side: 'prompt' | 'answer') => ((direction === 'el-en') === (side === 'prompt') ? 'el' : 'en');
 
 export default function Practice({ data, today }: { data: MilaData; today: string }) {
-  const [courseId, setCourseId] = useState('all');
-  const [modeSetting, setModeSetting] = useState<ModeSetting>('mixed');
-  const [start, setStart] = useState(READY);
+  const settings = useSettings();
   const [round, setRound] = useState<Round | null>(null);
-  const [answer, setAnswer] = useState('');
-  const [answerError, setAnswerError] = useState('');
-  const [audioStatus, setAudioStatus] = useState('');
+  const [last, setLast] = useState<{ text: string; answer: Answer; wait?: number } | null>(null);
   const [combo, setCombo] = useState(0);
-  const recent = useRef<string[]>([]);
-  const roundNumber = useRef(0);
-  /** The sentence being read aloud, so an error from an earlier one isn't shown. */
-  const speaking = useRef<string | null>(null);
   const [courses, setCourses] = useState<Course[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const recent = useRef<string[]>([]);
   useEffect(() => {
     loadCourses()
       .then(setCourses)
       .catch(() => setLoadFailed(true));
   }, []);
-  const groups = useMemo(() => (courses ? groupEntries(courses, courseId) : []), [courses, courseId]);
+  const groups = useMemo(() => (courses ? groupEntries(courses, settings.courseId) : []), [courses, settings.courseId]);
 
   const answered = gameAnswersOn(data, today);
   const stats = data.gameStats;
+  const question = round?.question ?? null;
 
-  const stop = (message = READY) => {
-    stopSpeaking();
-    speaking.current = null;
-    setRound(null);
-    setStart(message);
-  };
-
-  const next = () => {
-    stopSpeaking();
-    speaking.current = null;
-    const mode = modeForRound(modeSetting, roundNumber.current++);
-    const item = nextItem(mode, groups, data, recent.current, Date.now());
-    if (!item) return stop({ title: 'No new or due words in this course', text: 'Restore a known word or choose a different course.' });
-    recent.current = [...recent.current, item.key].slice(-RECENT_LIMIT);
-    const choices = mode === 'choice' ? choicesFor(item, groups) : [];
+  /** The round with its next question, or over once it has all its answers. */
+  const ask = (base: Round, latest: MilaData): Round => {
+    if (base.results.length >= base.length) return { ...base, question: null };
+    const mode = pickMode(settings.mode);
+    const direction = pickDirection(settings.direction, mode);
+    const item = nextItem(mode, groups, latest, recent.current, Date.now());
+    if (!item) return { ...base, question: null, note: 'There are no words in this course to ask about.' };
+    const choices = mode === 'choice' ? choicesFor(item, groups, direction) : [];
     if (mode === 'choice' && choices.length < 2) {
-      return stop({ title: 'Not enough choices in this course', text: 'Choose another course or use a different practice mode.' });
+      return { ...base, question: null, note: 'This course has too few words for quick choice. Choose another course or mode.' };
     }
-    setAnswer('');
-    setAnswerError('');
-    setAudioStatus('');
-    setRound({ item, mode, choices, picked: null, revealed: false, result: null });
+    recent.current = [...recent.current, item.key].slice(-RECENT_LIMIT);
+    return { ...base, question: { item, mode, direction, choices } };
   };
 
-  const finish = (correct: boolean, base = round) => {
-    if (!base || base.result) return;
-    // `update` applies the change before it saves, so the result is set by the time it returns.
-    let result: Round['result'] = null;
-    void update((d) => {
-      const r = recordAnswer(d, base.item, correct, Date.now(), today);
-      result = { correct, points: r.points, ahead: r.ahead };
-      return r.data;
-    });
-    setCombo((c) => (correct ? c + 1 : 0));
-    setRound({ ...base, revealed: true, result });
+  /** Scores the current question. `update` applies the change before it saves, so `out` is set by the time it returns. */
+  const record = (item: PracticeItem, answer: Answer) => {
+    const now = Date.now();
+    let out: { data: MilaData; points: number; scheduled?: Card } = { data, points: POINTS[answer] };
+    void update((d) => (out = recordAnswer(d, item, answer, now, today)).data);
+    setCombo((c) => (answer === 'again' ? 0 : c + 1));
+    const result: Result = { item, answer, points: out.points, wait: out.scheduled && out.scheduled.due - now };
+    return { latest: out.data, result };
   };
 
-  const choose = (option: string) => {
-    if (!round || round.picked) return;
-    const picked = { ...round, picked: option, revealed: true };
-    if (option === round.item.definitions[0]) finish(true, picked);
-    else setRound(picked);
+  const start = () => {
+    setCombo(0);
+    setLast(null);
+    setRound(ask({ length: settings.roundLength, results: [], question: null }, data));
   };
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!answer.trim()) return setAnswerError('Type your translation first, or skip this challenge.');
-    setRound(round && { ...round, revealed: true });
+  /** "I got it", "I missed it" and "I already know this" go straight on to the next question. */
+  const scoreAndGoOn = (answer: Answer) => {
+    if (!round || !question) return;
+    const { latest, result } = record(question.item, answer);
+    setLast({ text: question.item.greek, answer, wait: result.wait });
+    setRound(ask({ ...round, results: [...round.results, result] }, latest));
   };
 
-  const play = () => {
-    if (!round) return;
-    const key = round.item.key;
-    speaking.current = key;
-    setAudioStatus(
-      speakGreek(round.item.greek, (message) => {
-        if (speaking.current === key) setAudioStatus(message);
-      }) ?? '',
-    );
+  /** "I don't know this" shows the answer first. */
+  const dontKnow = () => {
+    if (!round || !question) return;
+    const { result } = record(question.item, 'again');
+    setLast(null);
+    setRound({ ...round, results: [...round.results, result], question: { ...question, answer: null, wait: result.wait } });
   };
 
-  // Marking the current word known, here or anywhere else, moves on to the next one.
-  const currentKnown = round && !round.result && round.item.kind === 'word' && isKnown(data, round.item.greek);
-  const skipKnown = useEffectEvent(next);
-  useEffect(() => {
-    if (currentKnown) skipKnown();
-  }, [currentKnown]);
-
-  useEffect(() => stopSpeaking, []);
-
-  const changeSettings = () => {
+  const change = (patch: Partial<Settings>) => {
     recent.current = [];
-    roundNumber.current = 0;
-    stop();
+    updateSettings(patch);
   };
-
-  const matchedChoice = round?.mode === 'choice' && round.picked === round.item.definitions[0];
-  const { item, mode } = round ?? {};
 
   return (
     <Section id="play" className="border-[#50683a]">
       <Heading
         eyebrow="PRACTICE ROUNDS"
-        title="One more word?"
+        title="One more round?"
         aside={<span className="shrink-0 rounded-lg border border-[#587b36] bg-[#3a5127] px-2.5 py-1.5 text-xs font-bold text-[#d7edbe]">LEVEL {level(stats)}</span>}
       />
-      <Intro>A mix of words, phrases, and listening. Review what's due or discover something new.</Intro>
+      <Intro>
+        Rounds of course words and listening, both ways. Words you don't know come back within minutes; words you know come back less and less often, like
+        Anki.
+      </Intro>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_92px_92px]">
         <div className={cx(PANEL, 'col-span-2 p-3 sm:col-span-1')}>
@@ -165,176 +165,325 @@ export default function Practice({ data, today }: { data: MilaData; today: strin
           </p>
         </div>
         <Stat value={stats.xp} label="total XP" />
-        <Stat value={combo} label="round combo" />
-      </div>
-
-      <div className="my-4 grid gap-2.5 sm:grid-cols-2">
-        <div>
-          <FieldLabel htmlFor="game-course">COURSE</FieldLabel>
-          <select
-            id="game-course"
-            className={cx(INPUT, 'text-[0.85rem]')}
-            value={courseId}
-            onChange={(e) => {
-              setCourseId(e.target.value);
-              changeSettings();
-            }}
-          >
-            <option value="all">All courses</option>
-            {COURSES.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title} · {c.author}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <FieldLabel htmlFor="game-mode">PRACTICE MODE</FieldLabel>
-          <select
-            id="game-mode"
-            className={cx(INPUT, 'text-[0.85rem]')}
-            value={modeSetting}
-            onChange={(e) => {
-              setModeSetting(e.target.value as ModeSetting);
-              changeSettings();
-            }}
-          >
-            {MODES.map((m) => (
-              <option key={m.value} value={m.value}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Stat value={combo} label="combo" />
       </div>
 
       {loadFailed && (
-        <p role="alert" className="mb-3 rounded-[10px] border border-warn-line bg-warn-bg p-3 text-[0.85rem] text-warn-text">
+        <p role="alert" className="mt-4 rounded-[10px] border border-warn-line bg-warn-bg p-3 text-[0.85rem] text-warn-text">
           The course words couldn't be loaded. Check your connection and reload the page.
         </p>
       )}
 
-      {!round || !item || !mode ? (
-        <div className={cx(PANEL, 'flex flex-col items-start justify-between gap-3.5 p-4.5 sm:flex-row sm:items-center')}>
-          <div>
-            <h3 className="font-bold">{start.title}</h3>
-            <p className="mt-1 text-[0.76rem] text-muted">{start.text}</p>
-          </div>
-          <Button
-            variant="primary"
-            disabled={!courses}
-            onClick={() => {
-              recent.current = [];
-              next();
-            }}
-          >
-            {courses || loadFailed ? 'Start practicing →' : 'Loading words…'}
-          </Button>
-        </div>
+      {round && question ? (
+        <QuestionCard
+          key={`${round.results.length}:${question.item.key}`}
+          question={question}
+          number={round.results.length + (question.answer === null ? 0 : 1)}
+          length={round.length}
+          last={last}
+          onAnswer={(answer) => {
+            setLast(null);
+            setRound({ ...round, question: { ...question, answer } });
+          }}
+          onScore={scoreAndGoOn}
+          onDontKnow={dontKnow}
+          onNext={() => setRound(ask(round, data))}
+          onEnd={() => setRound({ ...round, question: null })}
+        />
       ) : (
-        <div className={cx(PANEL, 'p-4.5')}>
-          <div className="flex items-center justify-between gap-2.5">
-            <span className="label-caps text-accent-text">{KIND[mode]}</span>
-            <span className="label-caps rounded-[7px] border border-line bg-elev px-2 py-1 text-muted">
-              {item.ahead ? 'PRACTICE AHEAD' : item.card ? 'DUE REVIEW' : 'NEW'}
-            </span>
+        <>
+          <div className="my-4 grid gap-2.5 sm:grid-cols-2">
+            <Select id="practice-course" label="COURSE" value={settings.courseId} onChange={(courseId) => change({ courseId })}>
+              <option value="all">All courses</option>
+              {COURSES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title} · {c.author}
+                </option>
+              ))}
+            </Select>
+            <Select id="practice-mode" label="PRACTICE MODE" value={settings.mode} onChange={(mode) => change({ mode: mode as Settings['mode'] })}>
+              {MODES.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </Select>
+            <Select id="practice-direction" label="DIRECTION" value={settings.direction} onChange={(direction) => change({ direction: direction as Settings['direction'] })}>
+              {DIRECTIONS.map((d) => (
+                <option key={d.value} value={d.value}>
+                  {d.label}
+                </option>
+              ))}
+            </Select>
+            <Select id="practice-length" label="QUESTIONS PER ROUND" value={String(settings.roundLength)} onChange={(n) => change({ roundLength: Number(n) })}>
+              {ROUND_LENGTHS.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </Select>
           </div>
-          <p className="mt-4 mb-2 text-[0.85rem] text-muted">{INSTRUCTION[mode]}</p>
-          <h3 className="text-xl font-bold wrap-anywhere sm:text-2xl" lang={mode === 'listening' ? 'en' : 'el'}>
-            {mode === 'listening' ? 'What did you hear?' : item.greek}
-          </h3>
-          <p className="mt-1 mb-4 text-[0.76rem] text-muted">{item.sources.join(' · ')}</p>
+          <div className={cx(PANEL, 'flex flex-col items-start justify-between gap-3.5 p-4.5 sm:flex-row sm:items-center')}>
+            {round?.results.length ? (
+              <Summary round={round} />
+            ) : (
+              <div>
+                <h3 className="font-bold">{round?.note ? 'Nothing to practice' : 'Ready when you are'}</h3>
+                <p className="mt-1 text-[0.76rem] text-muted">{round?.note ?? 'Earn XP as you go. No timer, no lost streaks.'}</p>
+              </div>
+            )}
+            <Button variant="primary" className="shrink-0" disabled={!courses} onClick={start}>
+              {!courses && !loadFailed ? 'Loading words…' : round?.results.length ? 'Play another round →' : 'Start a round →'}
+            </Button>
+          </div>
+        </>
+      )}
 
-          {mode === 'listening' && (
-            <>
-              <Button onClick={play}>▶ Play Greek audio</Button>
-              <Feedback>{audioStatus}</Feedback>
-            </>
-          )}
+      <p className="mt-3 text-[0.76rem] leading-normal text-muted">
+        Course translations may have alternatives or mistakes, so you decide whether your answer counts. Audio uses your device's Greek voice.
+      </p>
+    </Section>
+  );
+}
 
-          {mode === 'choice' && (
+function Summary({ round }: { round: Round }) {
+  const { results, length } = round;
+  const right = results.filter((r) => r.answer !== 'again').length;
+  const xp = results.reduce((sum, r) => sum + r.points, 0);
+  const missed = [...new Set(results.filter((r) => r.answer === 'again').map((r) => r.item.greek))];
+  return (
+    <div className="min-w-0">
+      <h3 className="font-bold">{results.length < length ? 'Round ended' : 'Round complete'}</h3>
+      <p className="mt-1 text-[0.85rem]">
+        {right} of {results.length} right · <span className="font-semibold text-accent-text">+{xp} XP</span>
+      </p>
+      {round.note && <p className="mt-1 text-[0.76rem] text-muted">{round.note}</p>}
+      {missed.length > 0 && (
+        <p className="mt-2 text-[0.8rem] text-muted">
+          Coming back soon:{' '}
+          <span lang="el" className="text-text">
+            {missed.join(' · ')}
+          </span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface QuestionCardProps {
+  question: Question;
+  number: number;
+  length: number;
+  last: { text: string; answer: Answer; wait?: number } | null;
+  onAnswer: (answer: string) => void;
+  onScore: (answer: Answer) => void;
+  onDontKnow: () => void;
+  onNext: () => void;
+  onEnd: () => void;
+}
+
+function QuestionCard({ question, number, length, last, onAnswer, onScore, onDontKnow, onNext, onEnd }: QuestionCardProps) {
+  const { item, mode, direction, answer } = question;
+  const [typed, setTyped] = useState('');
+  const [typedError, setTypedError] = useState('');
+  const [audioStatus, setAudioStatus] = useState('');
+  useEffect(() => stopSpeaking, []);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!typed.trim()) return setTypedError("Type your answer first, or choose “I don't know this”.");
+    onAnswer(typed.trim());
+  };
+
+  const play = () => setAudioStatus(speakGreek(item.greek, setAudioStatus) ?? '');
+  const isLast = number >= length;
+
+  return (
+    <div className={cx(PANEL, 'mt-4 p-4.5')}>
+      <div className="flex items-center gap-3">
+        <span className="label-caps whitespace-nowrap text-muted">
+          QUESTION {number} OF {length}
+        </span>
+        <progress className="h-[5px] min-w-0 flex-1 accent-accent" value={number - (answer === undefined ? 1 : 0)} max={length} aria-label="Round progress" />
+        <Button variant="text" className="py-0 text-muted!" onClick={onEnd}>
+          End round
+        </Button>
+      </div>
+      {last && (
+        <p className="mt-2 text-[0.76rem] text-muted">
+          {LAST_LABEL[last.answer]}:{' '}
+          <span lang="el" className="text-text">
+            {last.text}
+          </span>{' '}
+          · {last.wait === undefined ? 'practiced early, schedule unchanged' : `back in ${formatWait(last.wait)}`}
+        </p>
+      )}
+
+      <div className="mt-4 flex items-center justify-between gap-2.5">
+        <span className="label-caps text-accent-text">
+          {KIND[mode]} · {DIRECTION_LABEL[direction]}
+        </span>
+        <span className="label-caps shrink-0 rounded-[7px] border border-line bg-elev px-2 py-1 text-muted">
+          {item.ahead ? 'PRACTICE AHEAD' : item.card ? 'REVIEW' : 'NEW'}
+        </span>
+      </div>
+      <p className="mt-3 mb-2 text-[0.85rem] text-muted">{instruction(mode, direction)}</p>
+      <h3 className="text-xl font-bold wrap-anywhere sm:text-2xl" lang={mode === 'listening' ? 'en' : lang(direction, 'prompt')}>
+        {mode === 'listening' ? 'What did you hear?' : promptFor(item, direction)}
+      </h3>
+      <p className="mt-1 mb-4 text-[0.76rem] text-muted">{item.sources.join(' · ')}</p>
+
+      {mode === 'listening' && (
+        <>
+          <Button onClick={play}>▶ Play Greek audio</Button>
+          <Feedback>{audioStatus}</Feedback>
+        </>
+      )}
+
+      {answer === undefined ? (
+        <>
+          {mode === 'choice' ? (
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              {round.choices.map((option) => (
+              {question.choices.map((option) => (
                 <button
                   key={option}
                   type="button"
-                  disabled={Boolean(round.picked)}
-                  onClick={() => choose(option)}
-                  className={cx(
-                    'rounded-[10px] border bg-elev p-3 text-left text-[0.85rem] wrap-anywhere enabled:hover:border-accent-text disabled:opacity-80',
-                    round.picked === option ? 'border-accent-text' : 'border-line',
-                  )}
+                  lang={lang(direction, 'answer')}
+                  onClick={() => onAnswer(option)}
+                  className="rounded-[10px] border border-line bg-elev p-3 text-left text-[0.85rem] wrap-anywhere hover:border-accent-text"
                 >
                   {option}
                 </button>
               ))}
             </div>
-          )}
-
-          {mode !== 'choice' && !round.revealed && (
+          ) : (
             <form className="mt-4" onSubmit={submit}>
-              <FieldLabel htmlFor="game-answer">YOUR ENGLISH TRANSLATION</FieldLabel>
+              <FieldLabel htmlFor="practice-answer">{direction === 'el-en' ? 'YOUR ENGLISH TRANSLATION' : 'YOUR GREEK'}</FieldLabel>
               <input
-                id="game-answer"
+                id="practice-answer"
                 className={INPUT}
                 type="text"
+                lang={lang(direction, 'answer')}
                 autoComplete="off"
-                placeholder="Type what you understood"
-                value={answer}
-                onChange={(e) => setAnswer(e.target.value)}
+                autoFocus
+                placeholder={direction === 'el-en' ? 'Type what you understood' : 'Type the Greek word or phrase'}
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
               />
-              <Button type="submit" className="mt-2.5">
-                Show answer
+              <Button type="submit" variant="primary" className="mt-2.5">
+                Check answer
               </Button>
-              <Feedback error>{answerError}</Feedback>
+              <Feedback error>{typedError}</Feedback>
             </form>
           )}
 
-          {round.revealed && (
-            <div role="status" className={cx(CALLOUT, 'mt-4 bg-card text-[0.85rem] whitespace-pre-wrap wrap-anywhere')}>
-              {mode === 'listening' && `You heard: ${item.greek}\n\n`}
-              Listed {item.definitions.length === 1 ? 'meaning' : 'meanings'}: {item.definitions.join(' · ')}
-              {mode === 'choice' && !matchedChoice && '\nOther translations may also be valid. Rate your answer below.'}
-              {round.result &&
-                `\n\n${round.result.correct ? 'Nice work!' : 'Keep practicing.'} +${round.result.points} XP${round.result.ahead ? ' · Existing review schedule unchanged.' : ''}`}
-            </div>
-          )}
-
-          {round.revealed && !round.result && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button onClick={() => finish(false)}>Need practice</Button>
-              <Button variant="primary" onClick={() => finish(true)}>
-                I got it
-              </Button>
-            </div>
-          )}
-
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-2">
-            {!round.revealed && (
-              <>
-                {item.kind === 'word' && (
-                  <Button variant="text" onClick={() => void update((d) => setKnown(d, item.greek, true))}>
-                    I already know this
-                  </Button>
-                )}
-                <Button variant="text" onClick={() => next()}>
-                  Skip
-                </Button>
-              </>
-            )}
-            {round.result && (
-              <Button variant="primary" className="my-2 ml-auto" onClick={() => next()}>
-                Next challenge →
-              </Button>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <WaitButton variant="warn" label="? I don't know this" wait={waitAfter(item.card, 'again')} onClick={onDontKnow} />
+            {item.kind === 'word' && (
+              <WaitButton variant="text" className="ml-auto px-3.5" label="✓ I already know this" wait={waitAfter(item.card, 'easy')} onClick={() => onScore('easy')} />
             )}
           </div>
-        </div>
+        </>
+      ) : (
+        <>
+          <Compare question={question} />
+          {answer === null ? (
+            <>
+              <p className="mt-3 text-[0.85rem] text-warn-text">Added to your reviews. It comes back in {formatWait(question.wait ?? 0)}.</p>
+              <Button variant="primary" className="mt-3" onClick={onNext}>
+                {isLast ? 'See results →' : 'Next question →'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="mt-4 mb-2 text-[0.85rem] font-semibold">Did you get it?</p>
+              <div className="grid grid-cols-2 gap-2">
+                <WaitButton label="I missed it" wait={waitAfter(item.card, 'again')} onClick={() => onScore('again')} />
+                <WaitButton
+                  variant="primary"
+                  label="I got it"
+                  wait={item.ahead ? undefined : waitAfter(item.card, 'good')}
+                  onClick={() => onScore('good')}
+                />
+              </div>
+            </>
+          )}
+        </>
       )}
+    </div>
+  );
+}
 
-      <p className="mt-3 text-[0.76rem] leading-normal text-muted">
-        Course translations may have alternatives or mistakes. Typing and listening are self-checked. Audio uses your device's Greek voice.
-      </p>
-    </Section>
+/** A button that says when the word comes back if you pick it, like Anki's. */
+function WaitButton({
+  label,
+  wait,
+  onClick,
+  variant = 'secondary',
+  className,
+}: {
+  label: string;
+  wait?: number;
+  onClick: () => void;
+  variant?: ButtonVariant;
+  className?: string;
+}) {
+  return (
+    <Button variant={variant} className={cx('flex-col', className)} onClick={onClick}>
+      {label}
+      <small className={cx('mt-0.5 text-[0.7rem] font-normal', variant === 'primary' ? 'text-white/80' : 'opacity-75')}>
+        {wait === undefined ? 'schedule unchanged' : `back in ${formatWait(wait)}`}
+      </small>
+    </Button>
+  );
+}
+
+/** Your answer next to the course's, so you can judge it. */
+function Compare({ question }: { question: Question }) {
+  const { item, mode, direction, answer } = question;
+  const answerLang = lang(direction, 'answer');
+  return (
+    <>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="min-w-0 rounded-[10px] border border-line bg-card p-3">
+          <p className="label-caps mb-1 text-muted">YOUR ANSWER</p>
+          {answer ? (
+            <p lang={answerLang} className="wrap-anywhere">
+              {answer}
+            </p>
+          ) : (
+            <p className="text-[0.9rem] text-muted italic">You didn't know this</p>
+          )}
+        </div>
+        <div className="min-w-0 rounded-[10px] border border-accent/60 bg-card p-3">
+          <p className="label-caps mb-1 text-accent-text">COURSE ANSWER</p>
+          {expectedAnswers(item, direction).map((a) => (
+            <p key={a} lang={answerLang} className="wrap-anywhere">
+              {a}
+            </p>
+          ))}
+        </div>
+      </div>
+      {mode === 'listening' && (
+        <p className="mt-3 text-[0.85rem] text-muted">
+          You heard:{' '}
+          <span lang="el" className="text-text">
+            {item.greek}
+          </span>
+        </p>
+      )}
+    </>
+  );
+}
+
+function Select({ id, label, value, onChange, children }: { id: string; label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
+  return (
+    <div>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <select id={id} className={cx(INPUT, 'text-[0.85rem]')} value={value} onChange={(e) => onChange(e.target.value)}>
+        {children}
+      </select>
+    </div>
   );
 }
 

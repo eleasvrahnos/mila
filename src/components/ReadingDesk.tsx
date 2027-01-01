@@ -1,9 +1,9 @@
 import { type FormEvent, useState } from 'react';
-import { type MilaData, addCard, isKnown } from '../lib/progress';
+import { type MilaData, addCard } from '../lib/progress';
 import { newCard } from '../lib/review';
 import { update } from '../lib/storage';
-import { Button, Chip, Feedback, FieldLabel, Heading, Intro, Section } from './ui';
 import { INPUT, PANEL, cx } from './styles';
+import { Button, Chip, Feedback, FieldLabel, Heading, Intro, Section } from './ui';
 
 export default function ReadingDesk({ data }: { data: MilaData }) {
   const [title, setTitle] = useState(data.reader.title);
@@ -24,7 +24,6 @@ export default function ReadingDesk({ data }: { data: MilaData }) {
     const g = greek.trim();
     const en = english.trim();
     if (!g || !en) return setWordMessage('Enter both a Greek phrase and its meaning.');
-    if (isKnown(data, g)) return setWordMessage('This word is marked known. Restore it under Spaced review before adding it.');
     const id = `custom:${g.toLocaleLowerCase('el-GR').normalize('NFC')}`;
     if (data.cards[id]) return setWordMessage('This word is already in your custom review deck.');
     const saved = await update((d) => addCard(d, id, newCard('vocab', g, en, 'Your saved word', Date.now())));

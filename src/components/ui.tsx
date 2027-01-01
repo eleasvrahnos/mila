@@ -4,10 +4,13 @@ import { PANEL, cx } from './styles';
 const VARIANTS = {
   primary: 'border border-transparent bg-accent px-3.5 py-2.5 text-white enabled:hover:bg-accent-hover',
   secondary: 'border border-line bg-elev px-3.5 py-2.5 text-text enabled:hover:border-muted',
+  warn: 'border border-warn-line bg-warn-bg px-3.5 py-2.5 text-warn-text enabled:hover:border-warn-text',
   text: 'border-0 bg-transparent py-3 text-accent-text',
 };
 
-export function Button({ variant = 'secondary', className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof VARIANTS }) {
+export type ButtonVariant = keyof typeof VARIANTS;
+
+export function Button({ variant = 'secondary', className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
   return (
     <button
       type="button"

@@ -1,21 +1,34 @@
 import type { Course } from './courses';
-import { type GameStats, type MilaData, addCard, gameAnswersOn, isKnown, updateDay } from './progress';
+import { type GameStats, type Meaning, type MilaData, addCard, gameAnswersOn, knowWord, setCard, updateDay } from './progress';
 import { type Card, newCard, rate, savedWords, wordKey } from './review';
 
 export type Mode = 'choice' | 'typing' | 'listening';
 export type ModeSetting = Mode | 'mixed';
+/** Which language the question is in: 'el-en' shows Greek and asks for English. */
+export type Direction = 'el-en' | 'en-el';
+export type DirectionSetting = Direction | 'both';
+/** How a question went: didn't know it or missed it, got it, or already knew it. */
+export type Answer = 'again' | 'good' | 'easy';
 
 export const MODES: { value: ModeSetting; label: string }[] = [
   { value: 'mixed', label: 'Mix it up' },
   { value: 'choice', label: 'Quick choice' },
-  { value: 'typing', label: 'Type the meaning' },
+  { value: 'typing', label: 'Type the answer' },
   { value: 'listening', label: 'Listen & translate' },
 ];
 
+export const DIRECTIONS: { value: DirectionSetting; label: string }[] = [
+  { value: 'both', label: 'Both ways' },
+  { value: 'el-en', label: 'Greek → English' },
+  { value: 'en-el', label: 'English → Greek' },
+];
+
+export const ROUND_LENGTHS = [5, 10, 15, 20, 30, 50];
 export const DAILY_GOAL = 10;
 /** Items asked recently that won't come up again while there are others. */
 export const RECENT_LIMIT = 8;
 export const XP_PER_LEVEL = 100;
+export const POINTS: Record<Answer, number> = { again: 2, good: 10, easy: 10 };
 
 /** Original sentences for listening, read aloud by the device's Greek voice. */
 export const SENTENCES = [
@@ -40,7 +53,7 @@ export interface PracticeItem extends WordGroup {
   /** The saved card it schedules, if there is one. */
   cardId?: string;
   card?: Card;
-  /** Nothing new or due was left, so answering leaves its schedule alone. */
+  /** Nothing new or due was left, so it's asked before it's due. */
   ahead: boolean;
 }
 
@@ -60,9 +73,15 @@ export function groupEntries(courses: Course[], courseId: string): WordGroup[] {
   return [...byWord.values()];
 }
 
-/** Mixed mode takes turns: choice, typing, listening. */
-export function modeForRound(setting: ModeSetting, round: number): Mode {
-  return setting === 'mixed' ? (['choice', 'typing', 'listening'] as const)[round % 3] : setting;
+/** Mixed mode picks one at random for each question. */
+export function pickMode(setting: ModeSetting, random = Math.random): Mode {
+  return setting === 'mixed' ? (['choice', 'typing', 'listening'] as const)[Math.floor(random() * 3)] : setting;
+}
+
+/** Listening is always Greek audio to English. */
+export function pickDirection(setting: DirectionSetting, mode: Mode, random = Math.random): Direction {
+  if (mode === 'listening') return 'el-en';
+  return setting === 'both' ? (random() < 0.5 ? 'el-en' : 'en-el') : setting;
 }
 
 type Candidate = Omit<PracticeItem, 'ahead'>;
@@ -85,7 +104,7 @@ function pick(items: Candidate[], recent: string[], random: () => number): Candi
   return pool[Math.floor(random() * pool.length)];
 }
 
-/** The next word (or sentence, for listening) to ask about. Null when every word in the course is known. */
+/** The next word (or sentence, for listening) to ask about. Null only when there's nothing to ask. */
 export function nextItem(mode: Mode, groups: WordGroup[], data: MilaData, recent: string[], now: number, random = Math.random): PracticeItem | null {
   if (mode === 'listening') {
     const sentences = SENTENCES.map((s): Candidate => {
@@ -95,29 +114,39 @@ export function nextItem(mode: Mode, groups: WordGroup[], data: MilaData, recent
     return pickFrom(sentences, recent, now, random);
   }
   const saved = savedWords(data.cards);
-  const words = groups
-    .filter((g) => !isKnown(data, g.greek))
-    .map((g): Candidate => {
-      const s = saved.get(g.key);
-      return { ...g, kind: 'word', cardId: s?.id, card: s?.card };
-    });
+  const words = groups.map((g): Candidate => {
+    const s = saved.get(g.key);
+    return { ...g, kind: 'word', cardId: s?.id, card: s?.card };
+  });
   return pickFrom(words, recent, now, random);
 }
 
-/** The listed meaning and up to three others from different words, shuffled. */
-export function choicesFor(item: WordGroup, groups: WordGroup[], random = Math.random): string[] {
-  const correct = item.definitions[0];
-  const taken = new Set(item.definitions.map((d) => d.toLocaleLowerCase('en')));
-  const options = [correct];
+/** What the question shows. */
+export function promptFor(item: WordGroup, direction: Direction): string {
+  return direction === 'el-en' ? item.greek : item.definitions.join(' · ');
+}
+
+/** What the course lists as the answer. */
+export function expectedAnswers(item: WordGroup, direction: Direction): string[] {
+  return direction === 'el-en' ? item.definitions : [item.greek];
+}
+
+/** The listed answer and up to three from other words, shuffled. Leaves out words that would also be right. */
+export function choicesFor(item: WordGroup, groups: WordGroup[], direction: Direction, random = Math.random): string[] {
+  const answerOf = (g: WordGroup) => (direction === 'el-en' ? g.definitions[0] : g.greek);
+  const lower = (s: string) => s.toLocaleLowerCase('en');
+  const meanings = new Set(item.definitions.map(lower));
+  const taken = new Set(direction === 'el-en' ? meanings : [lower(item.greek)]);
+  const options = [answerOf(item)];
   const pool = [...groups];
   while (pool.length && options.length < 4) {
     const [candidate] = pool.splice(Math.floor(random() * pool.length), 1);
     if (candidate.key === item.key) continue;
-    const definition = candidate.definitions[0];
-    const lower = definition.toLocaleLowerCase('en');
-    if (taken.has(lower)) continue;
-    taken.add(lower);
-    options.push(definition);
+    if (direction === 'en-el' && candidate.definitions.some((d) => meanings.has(lower(d)))) continue;
+    const answer = answerOf(candidate);
+    if (taken.has(lower(answer))) continue;
+    taken.add(lower(answer));
+    options.push(answer);
   }
   for (let i = options.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
@@ -128,25 +157,41 @@ export function choicesFor(item: WordGroup, groups: WordGroup[], random = Math.r
 
 export const level = (stats: GameStats) => Math.floor(stats.xp / XP_PER_LEVEL) + 1;
 
+/** What a course word's review card shows. */
+export const meaningOf = (item: WordGroup): Meaning => ({ answer: item.definitions.join(' · '), hint: item.sources.join(' · ') });
+
 /**
- * Scores an answer: XP, today's count, and (unless practicing ahead) its spaced-review schedule, adding a card for
- * words and sentences you hadn't saved.
+ * Scores an answer and schedules it for review like Anki, adding a card for words and sentences you hadn't saved.
+ * Getting an item right before it's due leaves its schedule alone; missing it or already knowing it doesn't.
+ * Returns the card's new schedule, if it changed.
  */
-export function recordAnswer(data: MilaData, item: PracticeItem, correct: boolean, now: number, today: string) {
-  const existing = item.kind === 'sentence' ? (item.cardId && data.cards[item.cardId] ? { id: item.cardId, card: data.cards[item.cardId] } : undefined) : savedWords(data.cards).get(item.key);
-  const ahead = item.ahead || Boolean(existing && existing.card.due > now);
+export function recordAnswer(data: MilaData, item: PracticeItem, answer: Answer, now: number, today: string) {
+  const existing =
+    item.kind === 'sentence'
+      ? item.cardId && data.cards[item.cardId]
+        ? { id: item.cardId, card: data.cards[item.cardId] }
+        : undefined
+      : savedWords(data.cards).get(item.key);
+  const early = item.ahead || Boolean(existing && existing.card.due > now);
+  const id = existing?.id ?? item.cardId ?? `course:${item.key}`;
   let next = data;
-  if (!ahead) {
-    const id = existing?.id ?? item.cardId ?? `course:${item.key}`;
-    next =
-      item.kind === 'sentence'
-        ? addCard(next, id, newCard('sentence', item.greek, item.definitions[0], 'Translate this sentence.', now))
-        : addCard(next, id, newCard('vocab', item.greek, item.definitions.join(' · '), item.sources.join(' · '), now));
-    next = { ...next, cards: { ...next.cards, [id]: rate(next.cards[id], correct ? 'good' : 'again', now) } };
+  let scheduled: Card | undefined;
+  if (!(early && answer === 'good')) {
+    if (item.kind === 'word' && answer === 'easy') {
+      next = knowWord(next, item.greek, now, { id, meaning: meaningOf(item) });
+    } else {
+      const card =
+        item.kind === 'sentence'
+          ? newCard('sentence', item.greek, item.definitions[0], 'Translate this sentence.', now)
+          : newCard('vocab', item.greek, meaningOf(item).answer, meaningOf(item).hint, now);
+      next = addCard(next, id, card);
+      next = setCard(next, id, rate(next.cards[id], answer, now));
+    }
+    scheduled = next.cards[id];
   }
-  const points = correct ? 10 : 2;
+  const points = POINTS[answer];
   next = updateDay(next, today, { gameAnswers: gameAnswersOn(next, today) + 1 });
-  const { xp, answered, correct: right } = next.gameStats;
-  next = { ...next, gameStats: { xp: xp + points, answered: answered + 1, correct: right + (correct ? 1 : 0) } };
-  return { data: next, points, ahead };
+  const { xp, answered, correct } = next.gameStats;
+  next = { ...next, gameStats: { xp: xp + points, answered: answered + 1, correct: correct + (answer === 'again' ? 0 : 1) } };
+  return { data: next, points, scheduled };
 }

@@ -41,7 +41,7 @@ export default function App() {
   const now = useNow();
   const today = dateKey(new Date(now));
   const lesson = lessonFor(today);
-  const due = data ? dueCards(data.cards, data.knownWords, now).length : 0;
+  const due = data ? dueCards(data.cards, now).length : 0;
 
   return (
     <div className="min-h-dvh">

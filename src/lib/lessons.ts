@@ -1,4 +1,5 @@
 import { dayNumber } from './dates';
+import type { Meaning } from './progress';
 
 export interface Quiz {
   question: string;
@@ -154,6 +155,11 @@ export const LESSONS: Lesson[] = [
 export function lessonFor(day: string): Lesson {
   const n = dayNumber(day);
   return LESSONS[((n % LESSONS.length) + LESSONS.length) % LESSONS.length];
+}
+
+/** What a lesson word's review card shows: its meaning, with the Greek half of its example as the hint. */
+export function lessonMeaning(word: Lesson['vocab'][number]): Meaning {
+  return { answer: word.english, hint: word.example.split(' — ')[0] };
 }
 
 /** An ERT News search for a word, without its article so inflected forms still match. */

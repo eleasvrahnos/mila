@@ -1,12 +1,12 @@
 import { type ReactNode, useState } from 'react';
 import { formatShortDay } from '../lib/dates';
-import { type Lesson as LessonData, newsSearchUrl } from '../lib/lessons';
-import { type LessonPart, type MilaData, addCard, isKnown, setKnown, updateDay } from '../lib/progress';
-import { newCard } from '../lib/review';
+import { type Lesson as LessonData, lessonMeaning, newsSearchUrl } from '../lib/lessons';
+import { type LessonPart, type MilaData, addCard, cardIdsFor, knowWord, updateDay } from '../lib/progress';
+import { EASY_DAYS, newCard } from '../lib/review';
 import { update } from '../lib/storage';
 import Quiz from './Quiz';
-import { Button, Chip, Disclosure, Feedback, Heading, Intro, PanelText, Section } from './ui';
 import { CALLOUT, PANEL, cx } from './styles';
+import { Button, Chip, Disclosure, Feedback, Heading, Intro, PanelText, Section } from './ui';
 
 const PARTS: { part: LessonPart; label: string }[] = [
   { part: 'vocab', label: 'Vocabulary' },
@@ -34,15 +34,16 @@ export default function Lesson({ lesson, data, today }: { lesson: LessonData; da
     const saved = await update((d) => {
       let next = d;
       for (const w of lesson.vocab) {
-        if (isKnown(next, w.greek) || next.cards[`vocab:${w.id}`]) continue;
-        next = addCard(next, `vocab:${w.id}`, newCard('vocab', w.greek, w.english, w.example.split(' — ')[0], Date.now()));
+        if (cardIdsFor(next, w.greek).length) continue;
+        const { answer, hint } = lessonMeaning(w);
+        next = addCard(next, `vocab:${w.id}`, newCard('vocab', w.greek, answer, hint, Date.now()));
         added++;
       }
       return updateDay(next, today, { vocab: true });
     });
     setVocabMessage(
       saved
-        ? `${added} new ${added === 1 ? 'word' : 'words'} added. Known words are skipped; saved words keep their review schedule.`
+        ? `${added} new ${added === 1 ? 'word' : 'words'} added. Words you've already saved keep their review schedule.`
         : 'Words are available for this session, but could not be saved.',
     );
   };
@@ -74,10 +75,13 @@ export default function Lesson({ lesson, data, today }: { lesson: LessonData; da
       </div>
 
       <Block eyebrow="01 / VOCABULARY" title="Words in context" chip="3 WORDS">
-        <p className="my-2 mb-3.5 text-[0.85rem] text-muted">Try to recall each meaning before opening it. Mark familiar words as known to exclude them from review.</p>
+        <p className="my-2 mb-3.5 text-[0.85rem] text-muted">
+          Try to recall each meaning before opening it. Words you already know still come back for review, just not for a couple of weeks.
+        </p>
         <div className="mb-3.5 grid gap-2">
           {lesson.vocab.map((w) => {
-            const known = isKnown(data, w.greek);
+            // Rated easy, or reviewed enough to wait two weeks or more.
+            const known = cardIdsFor(data, w.greek).some((id) => data.cards[id].interval >= EASY_DAYS);
             return (
               <div key={w.id} className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
                 <Disclosure
@@ -100,15 +104,15 @@ export default function Lesson({ lesson, data, today }: { lesson: LessonData; da
                   </a>
                 </Disclosure>
                 <Button
-                  className={cx('shrink-0', known && 'border-accent! text-accent-text!')}
-                  aria-pressed={known}
-                  aria-label={`Mark ${w.greek} as known`}
+                  className={cx('shrink-0', known && 'border-accent! text-accent-text! opacity-100!')}
+                  disabled={known}
+                  aria-label={known ? `${w.greek} is known` : `I know ${w.greek}`}
                   onClick={() => {
-                    setVocabMessage('');
-                    void update((d) => setKnown(d, w.greek, !known));
+                    void update((d) => knowWord(d, w.greek, Date.now(), { id: `vocab:${w.id}`, meaning: lessonMeaning(w) }));
+                    setVocabMessage(`${w.greek} comes back for review in ${EASY_DAYS} days or more.`);
                   }}
                 >
-                  {known ? 'Known ✓' : 'Mark known'}
+                  {known ? 'Known ✓' : 'I know this'}
                 </Button>
               </div>
             );
