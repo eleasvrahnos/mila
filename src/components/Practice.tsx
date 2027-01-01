@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { COURSES, type Course, loadCourses } from '../lib/courses';
+import { COURSES } from '../lib/courses';
 import {
   type Answer,
   DAILY_GOAL,
@@ -23,8 +23,10 @@ import {
 } from '../lib/practice';
 import { type MilaData, gameAnswersOn } from '../lib/progress';
 import { type Card, formatWait, waitAfter } from '../lib/review';
+import { sentencesFor } from '../lib/sentences';
 import { speakGreek, stopSpeaking } from '../lib/speech';
 import { type Settings, update, updateSettings, useSettings } from '../lib/storage';
+import { useContent } from '../lib/useContent';
 import { INPUT, PANEL, cx } from './styles';
 import { Button, type ButtonVariant, Feedback, FieldLabel, Heading, Intro, Section } from './ui';
 
@@ -73,15 +75,10 @@ export default function Practice({ data, today }: { data: MilaData; today: strin
   const [round, setRound] = useState<Round | null>(null);
   const [last, setLast] = useState<{ text: string; answer: Answer; wait?: number } | null>(null);
   const [combo, setCombo] = useState(0);
-  const [courses, setCourses] = useState<Course[] | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const { content, failed: loadFailed } = useContent();
   const recent = useRef<string[]>([]);
-  useEffect(() => {
-    loadCourses()
-      .then(setCourses)
-      .catch(() => setLoadFailed(true));
-  }, []);
-  const groups = useMemo(() => (courses ? groupEntries(courses, settings.courseId) : []), [courses, settings.courseId]);
+  const groups = useMemo(() => (content ? groupEntries(content.courses, settings.courseId) : []), [content, settings.courseId]);
+  const sentences = useMemo(() => (content ? sentencesFor(content.sentences, groups.map((g) => g.key)) : []), [content, groups]);
 
   const answered = gameAnswersOn(data, today);
   const stats = data.gameStats;
@@ -92,7 +89,7 @@ export default function Practice({ data, today }: { data: MilaData; today: strin
     if (base.results.length >= base.length) return { ...base, question: null };
     const mode = pickMode(settings.mode);
     const direction = pickDirection(settings.direction, mode);
-    const item = nextItem(mode, groups, latest, recent.current, Date.now());
+    const item = nextItem(mode, groups, sentences, latest, recent.current, Date.now());
     if (!item) return { ...base, question: null, note: 'There are no words in this course to ask about.' };
     const choices = mode === 'choice' ? choicesFor(item, groups, direction) : [];
     if (mode === 'choice' && choices.length < 2) {
@@ -232,8 +229,8 @@ export default function Practice({ data, today }: { data: MilaData; today: strin
                 <p className="mt-1 text-[0.76rem] text-muted">{round?.note ?? 'Earn XP as you go. No timer, no lost streaks.'}</p>
               </div>
             )}
-            <Button variant="primary" className="shrink-0" disabled={!courses} onClick={start}>
-              {!courses && !loadFailed ? 'Loading words…' : round?.results.length ? 'Play another round →' : 'Start a round →'}
+            <Button variant="primary" className="shrink-0" disabled={!content} onClick={start}>
+              {!content && !loadFailed ? 'Loading words…' : round?.results.length ? 'Play another round →' : 'Start a round →'}
             </Button>
           </div>
         </>
@@ -331,7 +328,7 @@ function QuestionCard({ question, number, length, last, onAnswer, onScore, onDon
       <h3 className="text-xl font-bold wrap-anywhere sm:text-2xl" lang={mode === 'listening' ? 'en' : lang(direction, 'prompt')}>
         {mode === 'listening' ? 'What did you hear?' : promptFor(item, direction)}
       </h3>
-      <p className="mt-1 mb-4 text-[0.76rem] text-muted">{item.sources.join(' · ')}</p>
+      <p className="mt-1 mb-4 text-[0.76rem] text-muted">{item.kind === 'word' ? item.sources.join(' · ') : 'A real sentence from Tatoeba'}</p>
 
       {mode === 'listening' && (
         <>
@@ -456,7 +453,7 @@ function Compare({ question }: { question: Question }) {
           )}
         </div>
         <div className="min-w-0 rounded-[10px] border border-accent/60 bg-card p-3">
-          <p className="label-caps mb-1 text-accent-text">COURSE ANSWER</p>
+          <p className="label-caps mb-1 text-accent-text">{item.kind === 'sentence' ? 'TRANSLATION' : 'COURSE ANSWER'}</p>
           {expectedAnswers(item, direction).map((a) => (
             <p key={a} lang={answerLang} className="wrap-anywhere">
               {a}
@@ -470,6 +467,14 @@ function Compare({ question }: { question: Question }) {
           <span lang="el" className="text-text">
             {item.greek}
           </span>
+          {item.link && (
+            <>
+              {' · '}
+              <a href={item.link} target="_blank" rel="noopener noreferrer" className="text-[0.76rem]">
+                {item.sources.join(' · ')} ↗
+              </a>
+            </>
+          )}
         </p>
       )}
     </>

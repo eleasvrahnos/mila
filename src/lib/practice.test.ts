@@ -51,25 +51,25 @@ describe('picking the next word', () => {
   const withCard = (greek: string, due: number): MilaData => ({ ...EMPTY_DATA, cards: { [`course:${wordKey(greek)}`]: newCard('vocab', greek, '', '', due) } });
 
   it('asks due words before new ones', () => {
-    expect(nextItem('choice', groups, withCard('η βροχή', NOW), [], NOW, first)).toMatchObject({ greek: 'η βροχή', ahead: false });
+    expect(nextItem('choice', groups, [], withCard('η βροχή', NOW), [], NOW, first)).toMatchObject({ greek: 'η βροχή', ahead: false });
   });
 
   it('asks new words before ones due later, and avoids recent words while others are left', () => {
     const data = withCard('η αγορά', NOW + DAY);
-    expect(nextItem('choice', groups, data, [], NOW, first)?.greek).toBe('ο καιρός');
-    expect(nextItem('choice', groups, data, [wordKey('ο καιρός')], NOW, first)?.greek).toBe('η βροχή');
+    expect(nextItem('choice', groups, [], data, [], NOW, first)?.greek).toBe('ο καιρός');
+    expect(nextItem('choice', groups, [], data, [wordKey('ο καιρός')], NOW, first)?.greek).toBe('η βροχή');
   });
 
   it('practices ahead once nothing is new or due, even if every word is known', () => {
     let data: MilaData = EMPTY_DATA;
     for (const g of groups) data = knowWord(data, g.greek, NOW, { id: `course:${g.key}`, meaning: { answer: '', hint: '' } });
-    expect(nextItem('typing', groups, data, [], NOW, first)).toMatchObject({ greek: 'η αγορά', ahead: true });
+    expect(nextItem('typing', groups, [], data, [], NOW, first)).toMatchObject({ greek: 'η αγορά', ahead: true });
   });
 });
 
 describe('answering', () => {
   const groups = groupEntries(courses, 'a');
-  const ask = (data: MilaData) => nextItem('choice', groups, data, [], NOW, first)!;
+  const ask = (data: MilaData) => nextItem('choice', groups, [], data, [], NOW, first)!;
 
   it('adds a new word to review, schedules it and scores it', () => {
     const { data, points, scheduled } = recordAnswer(EMPTY_DATA, ask(EMPTY_DATA), 'good', NOW, TODAY);
@@ -109,10 +109,12 @@ describe('answering', () => {
     expect(recordAnswer(saved, item, 'again', NOW, TODAY).data.cards[`course:${item.key}`].due).toBe(NOW + 5 * MINUTE);
   });
 
-  it('saves listening sentences as their own cards', () => {
-    const item = nextItem('listening', groups, EMPTY_DATA, [], NOW, first)!;
+  it('listens to Tatoeba sentences, saved as their own cards with every translation', () => {
+    const sentence = { id: 42, greek: 'Πήγα στην αγορά.', english: ['I went to the market.', 'I went shopping.'], author: 'someone' };
+    const item = nextItem('listening', groups, [sentence], EMPTY_DATA, [], NOW, first)!;
+    expect(item).toMatchObject({ kind: 'sentence', greek: 'Πήγα στην αγορά.', link: 'https://tatoeba.org/en/sentences/show/42' });
     const { data } = recordAnswer(EMPTY_DATA, item, 'good', NOW, TODAY);
-    expect(data.cards['sentence:park']).toMatchObject({ type: 'sentence', question: item.greek, hint: 'Translate this sentence.' });
+    expect(data.cards['tatoeba:42']).toMatchObject({ type: 'sentence', answer: 'I went to the market. · I went shopping.', hint: 'Translate this sentence.' });
   });
 });
 

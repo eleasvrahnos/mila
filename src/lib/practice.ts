@@ -1,6 +1,7 @@
 import type { Course } from './courses';
 import { type GameStats, type Meaning, type MilaData, addCard, gameAnswersOn, knowWord, setCard, updateDay } from './progress';
 import { type Card, newCard, rate, savedWords, wordKey } from './review';
+import { type Sentence, tatoebaUrl } from './sentences';
 
 export type Mode = 'choice' | 'typing' | 'listening';
 export type ModeSetting = Mode | 'mixed';
@@ -30,16 +31,6 @@ export const RECENT_LIMIT = 8;
 export const XP_PER_LEVEL = 100;
 export const POINTS: Record<Answer, number> = { again: 2, good: 10, easy: 10 };
 
-/** Original sentences for listening, read aloud by the device's Greek voice. */
-export const SENTENCES = [
-  { id: 'park', greek: 'Στη γειτονιά της Μαρίας υπάρχει ένα μικρό πάρκο.', english: "There is a small park in Maria's neighborhood." },
-  { id: 'bus-stop', greek: 'Η στάση είναι κοντά στο σπίτι του.', english: 'The stop is near his house.' },
-  { id: 'walk', greek: 'Η Άννα και ο αδελφός της θέλουν να πάνε μια βόλτα.', english: 'Anna and her brother want to go for a walk.' },
-  { id: 'cook', greek: 'Το νέο τους σχέδιο είναι να μαγειρέψουν μαζί.', english: 'Their new plan is to cook together.' },
-  { id: 'market', greek: 'Η Ελένη πηγαίνει στη λαϊκή αγορά.', english: 'Eleni goes to the open-air market.' },
-  { id: 'residents', greek: 'Οι κάτοικοι συζητούν την πρόταση.', english: 'The residents are discussing the proposal.' },
-];
-
 /** One Greek term across the chosen courses, with every meaning and course it's listed in. */
 export interface WordGroup {
   key: string;
@@ -50,6 +41,8 @@ export interface WordGroup {
 
 export interface PracticeItem extends WordGroup {
   kind: 'word' | 'sentence';
+  /** Where a sentence comes from. */
+  link?: string;
   /** The saved card it schedules, if there is one. */
   cardId?: string;
   card?: Card;
@@ -104,14 +97,26 @@ function pick(items: Candidate[], recent: string[], random: () => number): Candi
   return pool[Math.floor(random() * pool.length)];
 }
 
-/** The next word (or sentence, for listening) to ask about. Null only when there's nothing to ask. */
-export function nextItem(mode: Mode, groups: WordGroup[], data: MilaData, recent: string[], now: number, random = Math.random): PracticeItem | null {
+/**
+ * The next word, or for listening a Tatoeba sentence that uses one of the course's words. Null only when there's
+ * nothing to ask.
+ */
+export function nextItem(
+  mode: Mode,
+  groups: WordGroup[],
+  sentences: Sentence[],
+  data: MilaData,
+  recent: string[],
+  now: number,
+  random = Math.random,
+): PracticeItem | null {
   if (mode === 'listening') {
-    const sentences = SENTENCES.map((s): Candidate => {
-      const cardId = `sentence:${s.id}`;
-      return { key: cardId, greek: s.greek, definitions: [s.english], sources: ['Original practice sentence'], kind: 'sentence', cardId, card: data.cards[cardId] };
+    const candidates = sentences.map((s): Candidate => {
+      const cardId = `tatoeba:${s.id}`;
+      const source = `Tatoeba #${s.id}${s.author ? ` by ${s.author}` : ''}`;
+      return { key: cardId, greek: s.greek, definitions: s.english, sources: [source], link: tatoebaUrl(s.id), kind: 'sentence', cardId, card: data.cards[cardId] };
     });
-    return pickFrom(sentences, recent, now, random);
+    return pickFrom(candidates, recent, now, random);
   }
   const saved = savedWords(data.cards);
   const words = groups.map((g): Candidate => {
@@ -182,7 +187,7 @@ export function recordAnswer(data: MilaData, item: PracticeItem, answer: Answer,
     } else {
       const card =
         item.kind === 'sentence'
-          ? newCard('sentence', item.greek, item.definitions[0], 'Translate this sentence.', now)
+          ? newCard('sentence', item.greek, meaningOf(item).answer, 'Translate this sentence.', now)
           : newCard('vocab', item.greek, meaningOf(item).answer, meaningOf(item).hint, now);
       next = addCard(next, id, card);
       next = setCard(next, id, rate(next.cards[id], answer, now));

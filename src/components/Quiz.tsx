@@ -1,20 +1,35 @@
-import { useState } from 'react';
-import type { Quiz as QuizData } from '../lib/lessons';
+import { type ReactNode, useState } from 'react';
 import { Button, Feedback } from './ui';
 
-/** Pick an answer until you get it right, which completes that part of today's lesson. */
-export default function Quiz({ quiz, retry, onCorrect }: { quiz: QuizData; retry: string; onCorrect: () => void }) {
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+interface QuizProps {
+  question: ReactNode;
+  options: string[];
+  /** Index of the right option. */
+  correct: number;
+  /** Shown once you pick the right option. */
+  explanation?: ReactNode;
+  /** Said when you pick a wrong one. */
+  retry: string;
+  optionLang?: string;
+  onCorrect: () => void;
+}
+
+/** Pick an answer until you get it right. */
+export default function Quiz({ question, options, correct, explanation, retry, optionLang, onCorrect }: QuizProps) {
+  const [result, setResult] = useState<'right' | 'wrong' | null>(null);
   return (
     <div className="mt-4">
-      <p className="mb-2.5 text-[0.85rem] font-semibold">{quiz.question}</p>
+      <div className="mb-2.5 text-[0.85rem] font-semibold">{question}</div>
       <div className="flex flex-wrap gap-2">
-        {quiz.options.map((option, i) => (
+        {options.map((option, i) => (
           <Button
             key={option}
+            lang={optionLang}
+            className="text-left"
+            disabled={result === 'right'}
             onClick={() => {
-              if (i !== quiz.correct) return setResult({ ok: false, text: `Not quite. ${retry}` });
-              setResult({ ok: true, text: `That's right. ${quiz.explanation}` });
+              if (i !== correct) return setResult('wrong');
+              setResult('right');
               onCorrect();
             }}
           >
@@ -22,7 +37,8 @@ export default function Quiz({ quiz, retry, onCorrect }: { quiz: QuizData; retry
           </Button>
         ))}
       </div>
-      <Feedback error={result ? !result.ok : false}>{result?.text}</Feedback>
+      {result === 'wrong' && <Feedback error>Not quite. {retry}</Feedback>}
+      {result === 'right' && <div className="mt-2 text-[0.8rem] leading-normal text-accent-text">That's right. {explanation}</div>}
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
+import Icon from './components/Icon';
 import Lesson from './components/Lesson';
 import Practice from './components/Practice';
 import ReadingDesk from './components/ReadingDesk';
 import Review from './components/Review';
+import SettingsDialog from './components/SettingsDialog';
 import { PANEL, cx } from './components/styles';
 import { dateKey } from './lib/dates';
-import { lessonFor } from './lib/lessons';
 import { dueCards } from './lib/review';
 import { useChangedAt, useData, useSaveStatus } from './lib/storage';
 
@@ -40,17 +41,22 @@ export default function App() {
   const status = useSaveStatus();
   const now = useNow();
   const today = dateKey(new Date(now));
-  const lesson = lessonFor(today);
   const due = data ? dueCards(data.cards, now).length : 0;
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
     <div className="min-h-dvh">
-      <header className="flex min-h-[54px] items-center justify-between gap-4 border-b border-line px-4 md:px-6">
+      <header className="flex min-h-[54px] items-center justify-between gap-4 border-b border-line pr-2 pl-4 md:pr-4 md:pl-6">
         <a className="flex items-center gap-2.5 font-bold text-text no-underline" href="./">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width={26} height={26} className="rounded-md" />
           Mila
         </a>
-        <span className="label-caps text-muted">READING PRACTICE</span>
+        <div className="flex items-center gap-2">
+          <span className="label-caps text-muted">READING PRACTICE</span>
+          <button className="grid size-11 place-items-center rounded-[10px] hover:bg-elev" onClick={() => setSettingsOpen(true)} aria-label="Settings">
+            <Icon name="settings" />
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto max-w-[1150px] px-4 md:px-6">
@@ -84,15 +90,27 @@ export default function App() {
 
             <div className="grid min-w-0 gap-3.5">
               <Practice data={data} today={today} />
-              <Lesson key={lesson.id} lesson={lesson} data={data} today={today} />
+              <Lesson data={data} today={today} onOpenSettings={() => setSettingsOpen(true)} />
               <Review data={data} now={now} />
               <ReadingDesk data={data} />
             </div>
           </div>
         )}
 
-        <footer className="pt-6 pb-9 text-xs text-muted">Mila · Progress is stored locally</footer>
+        <footer className="pt-6 pb-9 text-xs leading-relaxed text-muted">
+          Mila · Progress is stored locally ·{' '}
+          <a href="https://tatoeba.org" target="_blank" rel="noopener noreferrer">
+            Sentences from Tatoeba
+          </a>{' '}
+          (CC BY 2.0 FR) ·{' '}
+          <a href="https://el.wiktionary.org" target="_blank" rel="noopener noreferrer">
+            Word forms from Wiktionary
+          </a>{' '}
+          (CC BY-SA 4.0)
+        </footer>
       </main>
+
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {status !== 'ok' && (
         <div role="alert" className="fixed inset-x-4 bottom-4 z-10 mx-auto max-w-[500px] rounded-[10px] border border-warn-line bg-warn-bg p-3 text-[0.85rem] text-warn-text">

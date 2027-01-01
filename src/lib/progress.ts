@@ -1,13 +1,21 @@
+import type { LessonPlan } from './lesson';
 import { type Card, newCard, rate, wordKey } from './review';
+import type { Story } from './story';
 
-export type LessonPart = 'vocab' | 'grammar' | 'reading';
+export type LessonPart = 'vocab' | 'grammar' | 'reading' | 'story';
 
 export interface DayProgress {
   vocab?: boolean;
+  /** The word-form drills. */
   grammar?: boolean;
   reading?: boolean;
+  story?: boolean;
   /** Answers in practice rounds. */
   gameAnswers?: number;
+  /** Today's lesson, kept so it stays the same all day. */
+  lesson?: LessonPlan;
+  /** Today's AI story, if one was written. */
+  aiStory?: Story;
 }
 
 export interface GameStats {

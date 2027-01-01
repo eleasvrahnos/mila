@@ -6,6 +6,8 @@ import { defineConfig } from 'vitest/config';
 // A relative base lets the same build work at a domain root or a GitHub Pages sub-path.
 export default defineConfig({
   base: './',
+  // The course word and sentence chunks are large on purpose. They load after the app and are cached for offline use.
+  build: { chunkSizeWarningLimit: 1600 },
   plugins: [
     react(),
     tailwindcss(),

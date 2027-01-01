@@ -65,7 +65,7 @@ export default function Review({ data, now }: { data: MilaData; now: number }) {
       ) : (
         <div className={cx(PANEL, 'p-5')}>
           <h3 className="mb-1 font-bold">Nothing due right now</h3>
-          <p className="text-[0.85rem] text-muted">Play a practice round, save today's vocabulary or grammar, or add a word from your reading below.</p>
+          <p className="text-[0.85rem] text-muted">Play a practice round, save today's lesson words, or add a word from your reading below.</p>
         </div>
       )}
     </Section>
