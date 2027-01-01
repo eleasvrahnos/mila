@@ -1,0 +1,118 @@
+﻿Source file,Source line,Change,Original learnable,Original definition,Cleaned learnable,Cleaned definition
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,16,trim whitespace / normalize Unicode,αστικός ,urban,αστικός,urban
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,36,trim whitespace / normalize Unicode,αναγκαστικός ,"compulsory, obbligatory",αναγκαστικός,"compulsory, obbligatory"
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,122,replace Greek iota in English I,ζαλίζομαι,Ι feel dizzy,ζαλίζομαι,I feel dizzy
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,198,trim whitespace / normalize Unicode,οι δικοί μου ,my parents; immediate family,οι δικοί μου,my parents; immediate family
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,235,trim whitespace / normalize Unicode,αυτοαπασχολούμενος ,self-employed,αυτοαπασχολούμενος,self-employed
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,269,trim whitespace / normalize Unicode,περιτυλιγμένος ,wrapped (in something),περιτυλιγμένος,wrapped (in something)
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,289,trim whitespace / normalize Unicode,η διευκρίνιση ,the clarification,η διευκρίνιση,the clarification
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,295,trim whitespace / normalize Unicode,ο ράφτης ,the tailor,ο ράφτης,the tailor
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,301,replace Greek iota in English I,ανακατεύομαι,"Ι meddle, interfere; feel sick",ανακατεύομαι,"I meddle, interfere; feel sick"
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,324,replace Greek iota in English I,συγκινούμαι,"Ι am touched, moved by",συγκινούμαι,"I am touched, moved by"
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,329,replace Greek iota in English I,γλεντάω,"Ι party, have fun",γλεντάω,"I party, have fun"
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,447,replace Greek iota in English I,διεξάγω,"Ι conduct, carry out",διεξάγω,"I conduct, carry out"
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,458,trim whitespace / normalize Unicode,ακμάζω ,"I flourish, thrive",ακμάζω,"I flourish, thrive"
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,466,replace Greek iota in English I,ξεφτιλίζομαι,Ι disgrace myself,ξεφτιλίζομαι,I disgrace myself
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,503,trim whitespace / normalize Unicode,η μετάνοια ,the repentance,η μετάνοια,the repentance
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,564,trim whitespace / normalize Unicode,η πολεμική αεροπορία ,the airforce,η πολεμική αεροπορία,the airforce
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,569,replace Greek iota in English I,σκάω στα γέλια,Ι burst out laughing,σκάω στα γέλια,I burst out laughing
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,622,trim whitespace / normalize Unicode,ο πολυάσχολος ,the busy bee,ο πολυάσχολος,the busy bee
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,630,trim whitespace / normalize Unicode,μετανιωμένος ,"repentent, contrite",μετανιωμένος,"repentent, contrite"
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,639,trim whitespace / normalize Unicode,συναναστρέφομαι 	,"to socialise with, associate with",συναναστρέφομαι,"to socialise with, associate with"
+advanced-modern-greek by SilentShuffle [1164574]_(~755).csv,685,trim whitespace / normalize Unicode,καταδικασμένος ,"doomed, condemned",καταδικασμένος,"doomed, condemned"
+colloquial-modern-greek by SilentShuffle [987938]_(~264).csv,148,replace Greek iota in English I,τρώω κόλλημα,Ι am obsessed with,τρώω κόλλημα,I am obsessed with
+colloquial-modern-greek by SilentShuffle [987938]_(~264).csv,176,replace Greek iota in English I,μπανίζω,Ι check out (someone),μπανίζω,I check out (someone)
+colloquial-modern-greek by SilentShuffle [987938]_(~264).csv,206,trim whitespace / normalize Unicode,ο μπρατσαράς ,"the muscleman, beefy guy",ο μπρατσαράς,"the muscleman, beefy guy"
+colloquial-modern-greek by SilentShuffle [987938]_(~264).csv,257,trim whitespace / normalize Unicode,βρε δε γαμιέσαι ,go fuck yourself,βρε δε γαμιέσαι,go fuck yourself
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,73,trim whitespace / normalize Unicode,η χρηματοδότηση ,"the funding, financing",η χρηματοδότηση,"the funding, financing"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,75,trim whitespace / normalize Unicode,διαγράφω ,to delete,διαγράφω,to delete
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,127,trim whitespace / normalize Unicode,σωματικός ,"physical, bodily (adjective)",σωματικός,"physical, bodily (adjective)"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,156,trim whitespace / normalize Unicode,φυσικός,"natural, physicists (noun) ",φυσικός,"natural, physicists (noun)"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,194,trim whitespace / normalize Unicode,αδούλευτος,"unrefined, unprocessed, unearned ",αδούλευτος,"unrefined, unprocessed, unearned"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,241,trim whitespace / normalize Unicode,ξεχωριστός ,separate,ξεχωριστός,separate
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,251,trim whitespace / normalize Unicode,η αισθητική,"the aesthetics, beauty ",η αισθητική,"the aesthetics, beauty"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,291,trim whitespace / normalize Unicode,εθελοντικός ,voluntary,εθελοντικός,voluntary
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,361,replace Latin o in Greek article,o σωλήνας,the pipe,ο σωλήνας,the pipe
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,396,replace Latin o in Greek article,o δασμός,"the tax, duty",ο δασμός,"the tax, duty"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,408,replace Latin o in Greek article,o ζητιάνος,the beggar (person),ο ζητιάνος,the beggar (person)
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,456,trim whitespace / normalize Unicode,η κρεμάλα,the hangman (game) ,η κρεμάλα,the hangman (game)
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,499,trim whitespace / normalize Unicode,ο όρος,"the term, condition, stipulation (also means mountain) ",ο όρος,"the term, condition, stipulation (also means mountain)"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,539,trim whitespace / normalize Unicode,επικουρικός,"auxiliary, subsidiary ",επικουρικός,"auxiliary, subsidiary"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,579,trim whitespace / normalize Unicode,αναίσθητος,unconscious ,αναίσθητος,unconscious
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,689,trim whitespace / normalize Unicode,φυλακισμένος,imprisoned ,φυλακισμένος,imprisoned
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,690,trim whitespace / normalize Unicode,η πρωτοβουλία,the initiative ,η πρωτοβουλία,the initiative
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,752,trim whitespace / normalize Unicode,επίμαχος,"controversial, contested ",επίμαχος,"controversial, contested"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,804,trim whitespace / normalize Unicode,αμφιλεγόμενος,controversial (όχι επίμαχος) ,αμφιλεγόμενος,controversial (όχι επίμαχος)
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,817,replace Latin o in Greek article,o πληροφοριοδότης,the informant,ο πληροφοριοδότης,the informant
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,857,replace Latin o in Greek article,o συμπαίκτης,the teammate (m),ο συμπαίκτης,the teammate (m)
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,881,trim whitespace / normalize Unicode,κυριαρχός,"dominant, main ",κυριαρχός,"dominant, main"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,915,trim whitespace / normalize Unicode,κατασκευασμένος,manufactured ,κατασκευασμένος,manufactured
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,922,trim whitespace / normalize Unicode,συσσωρεύομαι,to accumulate ,συσσωρεύομαι,to accumulate
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,923,trim whitespace / normalize Unicode,παρατημένος,"neglected, abandoned, ratty ",παρατημένος,"neglected, abandoned, ratty"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1014,trim whitespace / normalize Unicode,η κοιλότητα ,the cavity,η κοιλότητα,the cavity
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1059,trim whitespace / normalize Unicode,η σορός,the body (deceased person) ,η σορός,the body (deceased person)
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1088,trim whitespace / normalize Unicode,η Βουλή των Αντιπροσώπων ,the House of Representatives,η Βουλή των Αντιπροσώπων,the House of Representatives
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1105,trim whitespace / normalize Unicode,ο ιθαγενής,the indigenous person ,ο ιθαγενής,the indigenous person
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1134,trim whitespace / normalize Unicode,πολύκροτος,"high-profile, sensational ",πολύκροτος,"high-profile, sensational"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1181,trim whitespace / normalize Unicode,η επιβολή,the enforcement ,η επιβολή,the enforcement
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1195,replace Latin o in Greek article,o ωρομίσθιος,the hourly employee,ο ωρομίσθιος,the hourly employee
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1196,trim whitespace / normalize Unicode; replace Latin o in Greek article,o μισθωτός,the salaried employee ,ο μισθωτός,the salaried employee
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1222,replace Latin o in Greek article,o συνδυασμός,"the combination, compound",ο συνδυασμός,"the combination, compound"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1239,trim whitespace / normalize Unicode,η χούφτα ,the hands in a bowl shape,η χούφτα,the hands in a bowl shape
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1243,trim whitespace / normalize Unicode,εξατομικευμένος,personalized or customized ,εξατομικευμένος,personalized or customized
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1293,replace Latin o in Greek article,o ιξώδες,the viscosity,ο ιξώδες,the viscosity
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1307,trim whitespace / normalize Unicode,επαναφορτιζόμενος,rechargeable ,επαναφορτιζόμενος,rechargeable
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1393,trim whitespace / normalize Unicode,τα βουλγάρικα,the Bulgarian (language)(pl) ,τα βουλγάρικα,the Bulgarian (language)(pl)
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1462,replace Latin o in Greek article,o υλιστής,the materialist,ο υλιστής,the materialist
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1467,trim whitespace / normalize Unicode,το σορτσάκι,the shorts (clothes) ,το σορτσάκι,the shorts (clothes)
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1521,replace Latin o in Greek article,o βραστήρας,"the kettle, water-boiler",ο βραστήρας,"the kettle, water-boiler"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1526,replace Latin o in Greek article,oι ανεπιθύμητες ενέργειες,the adverse effects (pl),οι ανεπιθύμητες ενέργειες,the adverse effects (pl)
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1546,trim whitespace / normalize Unicode,αναλυτικά,"thoroughly, detailed, analytically ",αναλυτικά,"thoroughly, detailed, analytically"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1624,replace Latin o in Greek article,o χάρακας,the ruler,ο χάρακας,the ruler
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1650,replace Latin o in Greek article,o πλεονασμός,the redundant (extra words),ο πλεονασμός,the redundant (extra words)
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1767,trim whitespace / normalize Unicode,η δεξιότητα,"the skill, capability ",η δεξιότητα,"the skill, capability"
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1780,replace Latin o in Greek article,o μαθηματικός,the mathematician,ο μαθηματικός,the mathematician
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1809,trim whitespace / normalize Unicode,η κλωνοποίηση ,the cloning,η κλωνοποίηση,the cloning
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1872,trim whitespace / normalize Unicode,ανυπόμονα,impatiently ,ανυπόμονα,impatiently
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1895,trim whitespace / normalize Unicode,πορσελάνινος,porcelain (made of) ,πορσελάνινος,porcelain (made of)
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,1967,replace Latin o in Greek article,o μουσαμάς,the tarp,ο μουσαμάς,the tarp
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,2103,swap reversed language columns,categorical,κατηγορηματικός,κατηγορηματικός,categorical
+klik-sta-ellenika-biblio-b2 by greekaz [1711389]_(2772).csv,2714,trim whitespace / normalize Unicode,η βαζελίνη ,the petroleum jelly,η βαζελίνη,the petroleum jelly
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,41,replace Greek iota in English I,γυρίζω,"Ι turn; return, go back",γυρίζω,"I turn; return, go back"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,66,trim whitespace / normalize Unicode,ο διάλογος ,"the conversation, discussion, dialogue",ο διάλογος,"the conversation, discussion, dialogue"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,74,trim whitespace / normalize Unicode,η σειρά ,the row; series; turn (go),η σειρά,the row; series; turn (go)
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,369,replace Greek iota in English I,προχωράω,"Ι move forward, progress, proceed",προχωράω,"I move forward, progress, proceed"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,437,trim whitespace / normalize Unicode,η παγίδα ,the trap,η παγίδα,the trap
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,469,trim whitespace / normalize Unicode,βιάζομαι ,"I hurry, am in a hurry",βιάζομαι,"I hurry, am in a hurry"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,482,trim whitespace / normalize Unicode,η ιατρική ,the medicine,η ιατρική,the medicine
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,515,replace Greek iota in English I,τραβάω,Ι pull,τραβάω,I pull
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,942,trim whitespace / normalize Unicode,το μουσείο ,the museum,το μουσείο,the museum
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,1094,trim whitespace / normalize Unicode,το πλάι ,the side,το πλάι,the side
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,1245,replace Greek iota in English I,συγκεντρώνομαι,"Ι concentrate, focus; assemble, get together",συγκεντρώνομαι,"I concentrate, focus; assemble, get together"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,1271,replace Greek iota in English I,διορθώνω,Ι correct; mend,διορθώνω,I correct; mend
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,1397,trim whitespace / normalize Unicode,αμάν ,"good grief!, oh dear!; oh no!",αμάν,"good grief!, oh dear!; oh no!"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,1452,trim whitespace / normalize Unicode,συλλαμβάνω 	,"I arrest, capture; conceive",συλλαμβάνω,"I arrest, capture; conceive"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,1520,trim whitespace / normalize Unicode,η εκδοχή ,"the version, variant",η εκδοχή,"the version, variant"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,1622,trim whitespace / normalize Unicode,η ανακούφιση ,the relief,η ανακούφιση,the relief
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,1656,trim whitespace / normalize Unicode,η αξιοπρέπεια ,the dignity; decency,η αξιοπρέπεια,the dignity; decency
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,1691,trim whitespace / normalize Unicode,η κυκλοφορία ,"the circulation; release, launch",η κυκλοφορία,"the circulation; release, launch"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,1722,trim whitespace / normalize Unicode,το μουστάκι ,the moustache,το μουστάκι,the moustache
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,1792,trim whitespace / normalize Unicode,ο παραγωγός ,the producer,ο παραγωγός,the producer
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,2316,trim whitespace / normalize Unicode,η γέννηση ,the birth,η γέννηση,the birth
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,2424,trim whitespace / normalize Unicode,η φάλαινα ,the whale,η φάλαινα,the whale
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,2625,trim whitespace / normalize Unicode,ο στάβλος ,"the stable, stall",ο στάβλος,"the stable, stall"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,2706,replace Greek iota in English I,αμφισβητώ,"Ι query, question; dispute, challenge",αμφισβητώ,"I query, question; dispute, challenge"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,3030,trim whitespace / normalize Unicode,καθολικός ,"universal, all-encompassing; Catholic",καθολικός,"universal, all-encompassing; Catholic"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,3138,trim whitespace / normalize Unicode,η γενναιοδωρία 	,the generosity,η γενναιοδωρία,the generosity
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,3347,trim whitespace / normalize Unicode,η λωρίδα ,the strip,η λωρίδα,the strip
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,3371,trim whitespace / normalize Unicode,το τρυπάνι ,the drill,το τρυπάνι,the drill
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,3418,trim whitespace / normalize Unicode,η σέλα ,the saddle,η σέλα,the saddle
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,3501,trim whitespace / normalize Unicode,άοπλος ,unarmed,άοπλος,unarmed
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,3767,trim whitespace / normalize Unicode,η ζωντάνια ,"the liveliness, vivacity",η ζωντάνια,"the liveliness, vivacity"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,3773,trim whitespace / normalize Unicode,η αρχιτεκτονική 	,the architecture,η αρχιτεκτονική,the architecture
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,3866,trim whitespace / normalize Unicode,εκμεταλλεύομαι 	,"I exploit, take advantage of",εκμεταλλεύομαι,"I exploit, take advantage of"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,3934,trim whitespace / normalize Unicode,αποκοιμιέμαι ,"I fall asleep, nod off",αποκοιμιέμαι,"I fall asleep, nod off"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,3947,trim whitespace / normalize Unicode,η αποφασιστικότητα ,"the determination, resolve",η αποφασιστικότητα,"the determination, resolve"
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,4079,trim whitespace / normalize Unicode,ο μύλος ,the mill,ο μύλος,the mill
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,4147,trim whitespace / normalize Unicode,η ισότητα ,the equality,η ισότητα,the equality
+top-5000-words-in-greek by SilentShuffle [426582]_(4306).csv,4276,trim whitespace / normalize Unicode,η γεωργία ,"the farming, agriculture",η γεωργία,"the farming, agriculture"
